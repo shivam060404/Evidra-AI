@@ -1,0 +1,54 @@
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AliasChoices, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+        hide_input_in_errors=True,
+    )
+    access_mode: Literal["demo", "private"] = "demo"
+    live_pages_per_day: int = Field(default=30, ge=0, le=10000)
+    demo: bool = True
+    mode: Literal["replay", "live"] = "replay"
+    connector: Literal["sandbox"] = "sandbox"
+    database_url: str = Field(
+        default="sqlite:///.data/local.db", pattern=r"^(sqlite|postgresql\+psycopg)://"
+    )
+    origin: str = Field(default="http://localhost:3000", pattern=r"^https?://[\w.:-]+$")
+    bucket: str = "evidra"
+    s3_endpoint: Literal["", "http://store:9000"] = ""
+    s3_user: str = ""
+    s3_password: SecretStr = SecretStr("")
+    sarvam_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("SARVAM_API_KEY", "SARVAM_KEY"),
+    )
+
+    def model_post_init(self, context):
+        from urllib.parse import urlsplit
+
+        origin = urlsplit(self.origin)
+        if origin.hostname not in ("localhost", "127.0.0.1") and (
+            self.access_mode != "private" or origin.scheme != "https"
+        ):
+            raise ValueError(
+                "Remote deployments require private access and an HTTPS origin"
+            )
+        if not self.demo:
+            raise ValueError("Only demo deployments supported")
+        if self.mode == "live" and not self.sarvam_key.get_secret_value().strip():
+            raise ValueError("Missing Sarvam key")
+        if self.s3_endpoint and not (
+            self.s3_user and self.s3_password.get_secret_value()
+        ):
+            raise ValueError("Missing local store credentials")
+
+
+cfg = Settings()
+Path(".data").mkdir(exist_ok=True, mode=0o700)

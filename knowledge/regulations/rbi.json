@@ -1,0 +1,11 @@
+{
+ "issuer":"RBI","title":"Commercial Banks – Responsible Business Conduct Directions, 2025",
+ "url":"https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13140",
+ "published":"2025-11-28","effective":"2025-11-28","version":"2026-10-01",
+ "scope_from":"2024-10-01","annex":"XIII","reviewer":null,
+ "clauses":{
+ "348(1)":"Seek evidence that the borrower understood the KFS explanation and acknowledged it.",
+ "348(4)":"Check separate disclosure, APR inclusion and supporting receipts for third-party collections.",
+ "348(5)":"Seek explicit borrower consent for charges absent from the KFS."
+ }
+}

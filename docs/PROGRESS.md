@@ -1,0 +1,66 @@
+# Release audit · 25 December 2026
+
+[All 18 modules, T01–T18 evidence and release gates](RELEASE_AUDIT.md)
+
+72 Python tests and seven Chromium scenarios passed. Replay matched 102 of 102 labeled fields. PostgreSQL role checks passed in a separate migrated Docker stack with MinIO. Concurrent idempotent creation returned one case across six requests. Ruff, TypeScript, the Next.js production build and npm audit passed. The local live-mode stack had no pending jobs or proposals before refresh. All five services returned healthy. Chromium loaded the prior live case at 390px and verified KFS, agreement and statement fees, available proposal control and original KFS canvas. No fresh provider call was made.
+
+The current release decision is local synthetic demonstration only. See the audit for private live speech, replacement document versioning, operational recovery, independent governance and hosting gaps.
+
+# Phase 5 · Hindi voice and investigation recovery
+
+On 25 December 2026 the application processed six synthetic disputed-loan PDFs with live Sarvam, PostgreSQL and MinIO. Case `8f5deeb43336445298e451c49c7698f4` paused at version 22. The model recommended review. The evidence check required the missing authorization question. After a Docker worker restart, Chromium reopened the same run `d6d6a86d1974449f98d9567df2f9cda4` at the same version.
+
+Bulbul playback and Saaras v4 transcription both returned HTTP 200. The browser used an injected synthetic Hindi audio stream through MediaRecorder. The test corrected ₹9,50,000 to ₹9,55,000, checked confirmation was cleared and submitted the corrected reply. Version 24 reached Review with one question, one reported response, unchanged source data and reconciliation, ₹35,000 under review and no proposed or executed operation. The six authenticated PDF downloads matched the originals byte for byte after redeployment. Separate authorization remains unverified.
+
+- 64 Python tests passed. Ruff passed on the changed backend files.
+- Next.js 16.5.3, PostCSS 8.5.35, TypeScript check, production builds and npm audit passed. Audit reported zero known vulnerabilities at test time.
+- Five Chromium replay tests passed using isolated SQLite workspaces, including three dispute endings, responsive search and filters, and a private three-session review task. The first local run lacked PDF.js. Run `sh setup-pdf.sh` in frontend before building locally. Docker runs it during build.
+- The first live playback probe exceeded its 30-second test wait. The retry succeeded with a longer wait. The live test used demo identities. Physical microphone, English speech, private live end-to-end, credit consumption and public HTTPS hosting remain unverified. The final UI added draft clearing on withdrawal of speech consent after the live test.
+- Next release checks include independent rule review, the remaining T01–T18 matrix, provider quotas, and a reviewed demo clip. No external submission was made.
+
+# Earlier live application result
+
+The six-document case completed with live Sarvam Document AI and 105B, actual PostgreSQL and MinIO. Both restricted-role checks passed. Chromium verified the closed case, rendered source PDF and report download. See [run evidence and limitations](LIVE_RUN.md) and [the live report](LIVE_REPORT.html). The model routed directly to reviewer review. Borrower clarification and speech were not exercised.
+
+# Build record · 25 December 2026
+
+Local synthetic replay works through both dispute endings. Release is blocked on live, infrastructure and browser verification.
+
+| Phase | Modules | Local result |
+|---|---|---|
+| 0 | 17, 18 | 18 generated PDFs and independent labels, configuration guards and server adapters. Two baseline tests passed. |
+| 1 | 01, 02, 14 | Tenant workspaces, role checks, case versions, history and event batches. Three tests passed. |
+| 2 | 03, 04 | Private originals, case-scoped deduplication, leased extraction and cited fields. Four tests passed. |
+| 3 | 05, 06 | Source comparisons, snapshots, corrections and decimal reconciliation. Five tests passed. |
+| 4 | 07, 10 | Scoped RBI checks and tool policy. Six tests passed. |
+| 5 | 08, 09 | LangGraph checkpoint resume and confirmed typed Hindi evidence. Seven tests passed. Live speech pending. |
+| 6 | 11, 16 | Exact sandbox proposals and decisions, independent identity checks, invalidation. Nine tests passed. |
+| 7 | 12, 13 | Admission, stable keys, timeout recovery, delayed and incorrect reads, task verification. Fifteen tests passed. |
+| 8 | 15 and regression | Four frontend views, immutable reports, portfolio and regression suite. Browser execution pending. |
+| 9 | Release | No public deployment, commit, clip, social post or submission. |
+| 10 | Pilot | Deferred pending institutional review. |
+
+## Measured locally
+
+- Python 3.12, FastAPI TestClient and temporary SQLite databases. 60 of 60 tests passed in 12.58 seconds. Includes a separate worker process restart before resumption and another after a lost response.
+- Fixture replay matched 102 of 102 field values, source text, page and version labels. Three of three cases matched the expected review value, findings, next step and initial investigation state. Zero mismatches. Disputed, clean and ambiguous evaluation runs took 98, 74 and 76 ms. These evaluations use no live calls.
+- The disputed case preserved INR 955000.00 and read back exactly one INR 35000.00 adjustment. Total INR 990000.00. The review task and incorrect read-back kept the case open. See [sample report](SAMPLE_REPORT.html).
+- Ruff, TypeScript, Next.js production build, SQLite Alembic upgrade and Compose configuration passed. Playwright discovered four scenarios including a three-context private pilot. Browser execution is pending.
+
+## Provider and recovery checks
+
+- The one-page smoke test uses the same validation code as the worker. Mock responses covered redaction, page processing, confidence, missing values, wrong source files and conflicting amounts. No provider response was fabricated or saved as a live result.
+- The worker binds jobs to the case mode. Analysts can retry failed documents individually as a batch while preserving their original submission IDs. An interrupted clarification can resume without another borrower message.
+- Docker Compose configuration passed after filling unset local passwords. A stack start failed to connect to the Docker socket. CI now runs tenant and privilege assertions inside both application containers after the browser tests. These PostgreSQL checks have not run here.
+
+## Private pilot and live KFS
+
+- The user ran the live diagnostic on the host. The [redacted receipt](../datasets/evaluation/recordings/kfs.json) reports 1 page processed, 1 succeeded, 0 failed and 4,241 ms elapsed. All 6 values, source passages and page numbers match the disputed KFS labels. The INR 10,000.00 fee has 0.9767 provider confidence. This is a single observation. Credit consumption was not measured.
+- Added durable submission, delayed polling and retrieval. Simulated transport tests cover 6 documents, a lost upload response, an expired lease, restored provider references and rejection of mismatched job IDs. Mocked provider calls verified no database connections were held during extraction or reasoning.
+- The private profile has separate identities, one-time sign-in, rotation, logout, role enforcement and global page admission limits. New and upgraded SQLite databases reached revision 002. Private live Compose configuration validated without starting containers.
+
+## Open gates
+
+Shell DNS and outbound connections are restricted here. Docker socket access was denied. Local PostgreSQL shared memory and Chromium bootstrap were previously denied. The host result establishes one successful Document AI extraction. Full live investigation, voice, dashboard credit use, PostgreSQL roles, MinIO, Playwright and HTTPS deployment remain unverified. No public remote or submission is configured.
+
+Next run the [private pilot](PRIVATE_PILOT.md) in replay against PostgreSQL and MinIO, then run one full live dispute with measured credit use. Require independent regulatory review and finish operational release checks before any institutional pilot.

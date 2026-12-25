@@ -1,0 +1,73 @@
+x-backend: &backend
+  build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://appuser:${APP_PASSWORD:?set APP_PASSWORD}@db:5432/postgres
+    BUCKET: ${BUCKET:-evidra}
+    S3_USER: evidra
+    S3_PASSWORD: ${S3_PASSWORD:?set S3_PASSWORD}
+    S3_ENDPOINT: http://store:9000
+    MODE: ${MODE:-replay}
+    ACCESS_MODE: ${ACCESS_MODE:-demo}
+    LIVE_PAGES_PER_DAY: ${LIVE_PAGES_PER_DAY:-30}
+    ORIGIN: ${ORIGIN:-http://localhost:3000}
+    SARVAM_API_KEY: ${SARVAM_API_KEY:-${SARVAM_KEY:-}}
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    store: { condition: service_healthy }
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [ database:/var/lib/postgresql/data ]
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "postgres" ]
+      interval: 3s
+  store:
+    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: evidra
+      MINIO_ROOT_PASSWORD: ${S3_PASSWORD}
+    volumes: [ objects:/data ]
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 5s
+  migrate:
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db/postgres
+      MODE: replay
+      SARVAM_API_KEY: ""
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?set WORKER_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD}
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    <<: *backend
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')" ]
+      interval: 5s
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql+psycopg://workeruser:${WORKER_PASSWORD}@db/postgres
+    command: python -m backend.worker.worker
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import os,time;assert time.time()-os.stat('.data/pulse').st_mtime<180" ]
+      interval: 20s
+  web:
+    build: frontend
+    ports: [ "127.0.0.1:3000:3000" ]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(+!r.ok))" ]
+      interval: 10s
+volumes:
+  database:
+  objects:

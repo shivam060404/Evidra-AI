@@ -1,0 +1,227 @@
+{
+  "fields": {
+    "sanction": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "principal": {
+        "page": 1,
+        "version": 1,
+        "text": "Principal: 10,00,000.00",
+        "value": "1000000.00"
+      },
+      "basis": {
+        "page": 1,
+        "version": 1,
+        "text": "Basis: Fixed",
+        "value": "Fixed"
+      },
+      "rate": {
+        "page": 1,
+        "version": 1,
+        "text": "Rate: 11.50%",
+        "value": "11.50"
+      },
+      "months": {
+        "page": 1,
+        "version": 1,
+        "text": "Months: 36",
+        "value": "36"
+      }
+    },
+    "kfs": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "fee": {
+        "page": 1,
+        "version": 1,
+        "text": "Fee: 10,000.00",
+        "value": "10000.00"
+      },
+      "rate": {
+        "page": 1,
+        "version": 1,
+        "text": "Rate: 11.50%",
+        "value": "11.50"
+      },
+      "months": {
+        "page": 1,
+        "version": 1,
+        "text": "Months: 36",
+        "value": "36"
+      }
+    },
+    "agreement": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "fee": {
+        "page": 1,
+        "version": 1,
+        "text": "Fee: 20,000.00",
+        "value": "20000.00"
+      },
+      "rate": {
+        "page": 1,
+        "version": 1,
+        "text": "Rate: 11.50%",
+        "value": "11.50"
+      },
+      "months": {
+        "page": 1,
+        "version": 1,
+        "text": "Months: 36",
+        "value": "36"
+      }
+    },
+    "insurance": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "premium": {
+        "page": 1,
+        "version": 1,
+        "text": "Premium: 25,000.00",
+        "value": "25000.00"
+      }
+    },
+    "statement": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "transaction": {
+        "page": 1,
+        "version": 1,
+        "text": "Transaction: TXN-3",
+        "value": "TXN-3"
+      },
+      "fee": {
+        "page": 1,
+        "version": 1,
+        "text": "Fee: 20,000.00",
+        "value": "20000.00"
+      },
+      "premium": {
+        "page": 1,
+        "version": 1,
+        "text": "Premium: 25,000.00",
+        "value": "25000.00"
+      },
+      "credit": {
+        "page": 1,
+        "version": 1,
+        "text": "Credit: Unreadable",
+        "value": null
+      }
+    },
+    "schedule": {
+      "loan": {
+        "page": 1,
+        "version": 1,
+        "text": "Loan: DEMO-MSME-003",
+        "value": "DEMO-MSME-003"
+      },
+      "date": {
+        "page": 1,
+        "version": 1,
+        "text": "Date: 2026-12-01",
+        "value": "2026-12-01"
+      },
+      "currency": {
+        "page": 1,
+        "version": 1,
+        "text": "Currency: INR",
+        "value": "INR"
+      },
+      "instalments": {
+        "page": 1,
+        "version": 1,
+        "text": "Instalments: 36",
+        "value": "36"
+      }
+    }
+  },
+  "authorization": null,
+  "review": null,
+  "findings": [
+    "incomplete"
+  ],
+  "next": "review",
+  "state": "Review"
+}

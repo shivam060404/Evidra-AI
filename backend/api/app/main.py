@@ -1,0 +1,43 @@
+from fastapi import FastAPI, Request, Response
+
+from .approvals import routes as approvals  # noqa: F401
+from .audit import routes as audit  # noqa: F401
+from .auth import routes as sessions  # noqa: F401
+from .cases import routes as cases  # noqa: F401
+from .core.db import engine, org, select
+from .core.http import api
+from .core.limits import allowed
+from .core.settings import cfg
+from .documents import routes as documents  # noqa: F401
+from .evidence import routes as evidence  # noqa: F401
+from .investigations import routes as investigations  # noqa: F401
+from .regulations import routes as regulations  # noqa: F401
+from .reports import routes as reports  # noqa: F401
+from .verification import routes as verification  # noqa: F401
+from .voice import routes as voice  # noqa: F401
+
+app = FastAPI()
+
+
+@app.middleware("http")
+async def guard(req: Request, call_next):
+    if not allowed(req):
+        return Response(status_code=429, headers={"Retry-After": "60"})
+    if int(req.headers.get("content-length") or 0) > 1600000:
+        return Response(status_code=413)
+    if req.method == "POST" and req.headers.get("origin", cfg.origin) != cfg.origin:
+        return Response(status_code=403)
+    res = await call_next(req)
+    res.headers["Cache-Control"] = "private, no-store"
+    res.headers["X-Content-Type-Options"] = "nosniff"
+    return res
+
+
+@app.get("/health")
+def health():
+    with engine.connect() as c:
+        c.execute(select(org.c.id).limit(1))
+    return {"mode": cfg.mode}
+
+
+app.include_router(api)

@@ -1,0 +1,181 @@
+"use client";
+import { useState } from "react";
+import {
+  Layers3,
+  Inbox,
+  Landmark,
+  ShieldCheck,
+  RotateCcw,
+  ScanSearch,
+  UserRound,
+} from "lucide-react";
+import { useWorkspace } from "../hooks/workspace";
+import { Queue } from "../components/ui";
+import { Investigation } from "../features/Investigation";
+export default function Home() {
+  const w = useWorkspace(),
+    [inbox, setInbox] = useState(false);
+  if (w.locked)
+    return (
+      <main className="max-w-lg mx-auto">
+        <section className="hero">
+          <div className="brand">
+            <ScanSearch size={29} />
+            Evidra <em>AI</em>
+          </div>
+          <h2>Private workspace</h2>
+          <p>
+            Enter your one-time invitation to access your assigned cases. This
+            pilot uses synthetic loan records.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const invite = String(
+                new FormData(form).get("code") || "",
+              ).trim();
+              form.reset();
+              void w.login(invite);
+            }}
+          >
+            <label>
+              Invitation code
+              <input
+                name="code"
+                required
+                type="password"
+                autoComplete="off"
+                className="text-slate-900"
+              />
+            </label>
+            {w.error && <p role="alert">{w.error}</p>}
+            <button className="primary" disabled={w.working}>
+              Sign in
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  return (
+    <div className="shell">
+      <a className="skip" href="#workspace">
+        Skip to workspace
+      </a>
+      <div className="mast">
+        <aside>
+          <div className="brand">
+            <ScanSearch size={29} />
+            Evidra <em>AI</em>
+          </div>
+          <nav aria-label="Workspace">
+            <button
+              aria-pressed={!inbox}
+              className={!inbox ? "selected" : ""}
+              onClick={() => {
+                if (inbox && !w.restricted) w.setRole("analyst");
+                setInbox(false);
+                w.clear();
+              }}
+            >
+              <Layers3 size={19} /> Cases
+            </button>
+            {(!w.restricted || w.role === "reviewer") && (
+              <button
+                aria-pressed={inbox}
+                className={inbox ? "selected" : ""}
+                onClick={() => {
+                  setInbox(true);
+                  w.clear();
+                  w.setRole("reviewer");
+                }}
+              >
+                <Inbox size={19} /> Review inbox
+              </button>
+            )}
+          </nav>
+        </aside>
+        <div className="top">
+          <Landmark size={19} />
+          {w.restricted ? (
+            <strong>{w.bank}</strong>
+          ) : (
+            <select
+              aria-label="Tenant"
+              value={w.bank}
+              onChange={(e) => w.setBank(e.target.value)}
+            >
+              <option>Aster Bank</option>
+              <option>Nila Bank</option>
+            </select>
+          )}
+          <small className="mode">{w.mode || "Connecting"}</small>
+          <UserRound size={17} />
+          {w.restricted ? (
+            <>
+              <strong className="capitalize">{w.role}</strong>
+              <button
+                className="secondary"
+                onClick={async () => {
+                  try {
+                    await w.request("session/logout", {});
+                    location.reload();
+                  } catch (e) {
+                    w.fail((e as Error).message);
+                  }
+                }}
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <select
+                aria-label="Demo role"
+                value={w.role}
+                onChange={(e) => {
+                  setInbox(false);
+                  w.setRole(e.target.value);
+                }}
+              >
+                <option value="analyst">Analyst</option>
+                <option value="borrower">Borrower</option>
+                <option value="reviewer">Reviewer</option>
+              </select>
+              <button
+                aria-label="Reset demo"
+                title="Start fresh session"
+                onClick={async () => {
+                  if (confirm("Start a fresh isolated session?")) {
+                    await w.request("session?reset=true", {});
+                    location.reload();
+                  }
+                }}
+              >
+                <RotateCcw size={16} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="content">
+        <main id="workspace">
+          {w.error && <p role="alert">{w.error}</p>}
+          {w.id ? (
+            w.row ? (
+              <Investigation key={w.id + w.role} w={w} />
+            ) : (
+              <p>Opening case…</p>
+            )
+          ) : (
+            <Queue key={w.role + w.bank + inbox} w={w} inbox={inbox} />
+          )}
+        </main>
+        <footer>
+          <ShieldCheck size={16} /> Banking sandbox · Synthetic records only ·
+          No live financial actions
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,49 @@
+{
+  "mode": "live",
+  "service": "Document AI Extract",
+  "duration_ms": 4241,
+  "usage": {
+    "pages_total": 1,
+    "pages_processed": 1,
+    "pages_succeeded": 1,
+    "pages_failed": 0
+  },
+  "fields": {
+    "loan": {
+      "value": "DEMO-MSME-001",
+      "page": 1,
+      "text": "Loan: DEMO-MSME-001",
+      "confidence": 0.9701
+    },
+    "date": {
+      "value": "2026-12-01",
+      "page": 1,
+      "text": "Date: 2026-12-01",
+      "confidence": 0.975
+    },
+    "currency": {
+      "value": "INR",
+      "page": 1,
+      "text": "Currency: INR",
+      "confidence": 0.9882
+    },
+    "rate": {
+      "value": "11.50",
+      "page": 1,
+      "text": "Rate: 11.50%",
+      "confidence": 0.9821
+    },
+    "months": {
+      "value": "36",
+      "page": 1,
+      "text": "Months: 36",
+      "confidence": 0.9905
+    },
+    "fee": {
+      "value": "10000.00",
+      "page": 1,
+      "text": "Fee: 10,000.00",
+      "confidence": 0.9767
+    }
+  }
+}

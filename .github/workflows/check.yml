@@ -1,0 +1,29 @@
+name: check
+on: [push, pull_request]
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: pip install -r backend/requirements.txt ruff && ruff check . && python -m pytest -q
+      - run: cd frontend && npm ci && npm run check && npx playwright install --with-deps chromium
+      - run: |
+          for k in APP_PASSWORD WORKER_PASSWORD POSTGRES_PASSWORD S3_PASSWORD; do echo "$k=$(openssl rand -hex 24)" >> .env; done
+          docker compose up -d --wait --wait-timeout 240
+          (cd frontend && npm test)
+          docker compose exec -T api env PYTHONPATH=. python tests/integration/check_postgres.py appuser
+          docker compose exec -T worker env PYTHONPATH=. python tests/integration/check_postgres.py workeruser
+      - name: Exercise separate private sessions in replay
+        run: |
+          export ACCESS_MODE=private MODE=replay
+          docker compose up -d --wait --wait-timeout 180
+          mkdir -p .data
+          receipt=$(docker compose exec -T api python -m backend.api.app.auth.provision)
+          file=$(printf '%s' "$receipt" | grep -oE '\.data/invites-[a-f0-9]+\.json')
+          docker compose cp "api:/app/$file" .data/private-ci.json
+          export PILOT_INVITATIONS="$PWD/.data/private-ci.json"
+          (cd frontend && npm test -- private.spec.ts)

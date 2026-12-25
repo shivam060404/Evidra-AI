@@ -1,0 +1,7 @@
+{
+ "inspect":["worker",["Investigating","AwaitingEvidence"],10,"read"],
+ "review_task":["analyst",["Review"],5,"internal"],
+ "adjustment":["analyst",["Review"],5,"approval"],
+ "decide":["reviewer",["Review"],5,"approval"],
+ "dispatch":["worker",["Review","Executing"],5,"sandbox"]
+}

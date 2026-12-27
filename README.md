@@ -63,6 +63,7 @@ In the borrower view, choose Hindi, consent to speech processing, and select **L
 | `ACCESS_MODE` | `demo` enables local role switching. `private` uses one-time invitations for distinct accounts. |
 | `SARVAM_API_KEY` | Required for live mode. Leave empty for replay. |
 | `LIVE_PAGES_PER_DAY` | Caps newly admitted live document pages per UTC day. The default is 30. Chat, speech, retries, and the standalone smoke test are outside this limit. |
+| `LIVE_REQUESTS_PER_DAY` | Shared UTC cap on actual Sarvam request attempts, including polling, speech, chat and retries. Compose defaults to 120. This counter measures requests rather than credits. |
 | `ORIGIN` | Browser origin accepted for writes. The local default is `http://localhost:3000`. |
 | `DATABASE_URL` | Native backend database connection. Compose supplies separate database URLs for migrations, API, and worker. |
 | `BUCKET`, `S3_ENDPOINT` | Private document storage. Compose uses MinIO. An empty endpoint selects local storage for native development. |

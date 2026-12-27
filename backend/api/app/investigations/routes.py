@@ -3,6 +3,8 @@ from typing import Literal
 from fastapi import Depends, HTTPException
 from pydantic import Field, StrictBool, field_validator
 
+from backend.packages.agents.investigation.clarifications import current_replies
+
 from ..core.db import enqueue, jobs, save, select, uid
 from ..core.http import Edit, access, api, auth, write
 from ..core.settings import cfg
@@ -14,7 +16,15 @@ def schedule(c, row, a, resume):
         raise HTTPException(409, "Restart in the original case mode")
     if not resume:
         d["run"] = uid()
-    d["busy"] = enqueue(c, row, "investigate", resume=resume, run=d["run"])
+    d["busy"] = enqueue(
+        c,
+        row,
+        "investigate",
+        resume=resume,
+        run=d["run"],
+        reviewer_resume=resume and d["question"] == "reviewer",
+        source_snapshot=d.get("snapshot") if resume else None,
+    )
     save(
         c,
         row,
@@ -84,7 +94,7 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
         if (
             not d.get("question")
             or row["status"] != "AwaitingEvidence"
-            or d.get("messages")
+            or current_replies(d)
             or d.get("busy")
             or run != d.get("run")
         ):
@@ -96,6 +106,7 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
                 actor=a,
                 run=run,
                 question=d["question"],
+                question_id=d.get("question_id"),
             )
         )
         return schedule(c, row, a, True)

@@ -28,3 +28,10 @@ The FastAPI process exposes the exact generated schemas at /openapi.json. The UI
 POST /cases/{id}/voice requires a borrower assigned to a live open question, language hi-IN or en-IN and boolean consent true. Omit audio to request base64 WAV playback. Provide base64 WebM for an editable text draft. Neither call records testimony. Invalid audio returns 422 and unavailable speech returns 502.
 
 POST /investigations/{run}/clarifications requires an idempotency key, current case version, case ID, language, text and boolean confirmed true. A voice reply also supplies recorded and speech_consent as true. Those flags are borrower declarations. The server saves the corrected text as reported evidence. A recording cannot authorize a financial action.
+
+## Source replacement and recovery
+
+- `POST /api/v1/cases/{id}/documents/replacement` accepts the expected case version, a supported document kind, and a base64 PDF. Only PDFs in the operator's synthetic replacement catalog are eligible. The outcome is `queued`, `duplicate`, or `quarantined`. A quarantined request retains rejection metadata and leaves active evidence unchanged.
+- `GET /api/v1/documents/{id}/file` and `GET /api/v1/documents/{id}/extraction` also resolve archived document IDs for assigned staff. Files pass a checksum check before download.
+- `POST /api/v1/cases/{id}/actions/{action}/reconciliation` accepts the case version and an independent reviewer's reason. It enqueues only verification and uses the existing operation key.
+- Borrower speech accepts base64 WebM, MP4/M4A, or Ogg audio with explicit consent. A transcription remains a draft until confirmed. A reviewer follow-up opens a new question in the same run.

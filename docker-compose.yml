@@ -8,6 +8,8 @@ x-backend: &backend
     S3_ENDPOINT: http://store:9000
     MODE: ${MODE:-replay}
     ACCESS_MODE: ${ACCESS_MODE:-demo}
+    SHARED_HTTP_LIMITS: ${SHARED_HTTP_LIMITS:-true}
+    LIVE_REQUESTS_PER_DAY: ${LIVE_REQUESTS_PER_DAY:-120}
     LIVE_PAGES_PER_DAY: ${LIVE_PAGES_PER_DAY:-30}
     ORIGIN: ${ORIGIN:-http://localhost:3000}
     SARVAM_API_KEY: ${SARVAM_API_KEY:-${SARVAM_KEY:-}}

@@ -75,7 +75,17 @@ def public(row, role):
         row["data"] = {
             k: v
             for k, v in row["data"].items()
-            if k in ("loan", "messages", "question", "explanation", "owner", "run")
+            if k
+            in (
+                "loan",
+                "messages",
+                "question",
+                "explanation",
+                "owner",
+                "run",
+                "question_id",
+                "busy",
+            )
         }
     return row
 

@@ -12,7 +12,16 @@ down_revision = None
 def upgrade():
     c = op.get_bind()
     tables = [
-        t for t in meta.sorted_tables if t.name not in {"pilot_sessions", "daily_pages"}
+        t
+        for t in meta.sorted_tables
+        if t.name
+        not in {
+            "pilot_sessions",
+            "daily_pages",
+            "daily_provider_requests",
+            "http_windows",
+            "demo_revocations",
+        }
     ]
     meta.create_all(c, tables=tables)
     if c.dialect.name != "postgresql":

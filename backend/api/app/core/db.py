@@ -225,3 +225,28 @@ sessions = Table(
 budgets = Table(
     "daily_pages", meta, C("day", S, primary_key=True), C("reserved", I, nullable=False)
 )
+
+
+provider_requests = Table(
+    "daily_provider_requests",
+    meta,
+    C("day", S, primary_key=True),
+    C("reserved", I, nullable=False),
+)
+
+
+http_windows = Table(
+    "http_windows",
+    meta,
+    C("category", S, primary_key=True),
+    C("window", I, nullable=False),
+    C("requests", I, nullable=False),
+)
+
+
+demo_revocations = Table(
+    "demo_revocations",
+    meta,
+    C("digest", S, primary_key=True),
+    C("expires", Float, nullable=False),
+)

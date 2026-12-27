@@ -14,3 +14,13 @@ def test_policy(monkeypatch, tmp_path):
         x["status"] == "review required"
         for x in evaluate(dict(review="0", links=[], findings=[]), "2026-12-01")
     )
+
+
+def test_registered_rule_version_rejects_modified_source(tmp_path, monkeypatch):
+    original = clauses.lookup("348(4)")
+    assert original["source_digest"]
+    assert original["review_status"] == "independent review pending"
+    modified = tmp_path / "rbi.json"
+    modified.write_bytes(clauses.source.read_bytes() + b"\n")
+    monkeypatch.setattr(clauses, "source", modified)
+    assert clauses.lookup("348(4)") is None

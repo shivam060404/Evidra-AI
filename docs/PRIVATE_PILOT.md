@@ -10,6 +10,7 @@ Use Docker Desktop with Compose and the root .env. Run `python3.12 infrastructur
 ACCESS_MODE=private
 MODE=live
 LIVE_PAGES_PER_DAY=6
+LIVE_REQUESTS_PER_DAY=120
 ```
 
 ```sh
@@ -38,7 +39,7 @@ For replacement access run `docker compose exec -T api python -m backend.api.app
 
 ## Cost and failure boundaries
 
-LIVE_PAGES_PER_DAY limits newly admitted synthetic pages per UTC day across the whole database. The default is 30 pages. Six limits admission to one new bundle a day. Zero blocks new live document batches. The counter is transactional, survives service restarts and is not a billing meter. It excludes smoke checks, retries, chat and speech. Provider billing and idempotency retention depend on the service. Check actual debits in the Sarvam dashboard.
+LIVE_PAGES_PER_DAY limits newly admitted synthetic pages per UTC day across the whole database. The default is 30 pages. Six limits admission to one new bundle a day. Zero blocks new live document batches. The counter is transactional, survives service restarts and is not a billing meter. It excludes smoke checks, retries, chat and speech. The separate LIVE_REQUESTS_PER_DAY limit counts each outbound attempt, including polling, from the API and worker. An independent host smoke test uses this limit only if configured to use the migrated shared database and the same limit. Provider billing and idempotency retention depend on the service. Check actual debits in the Sarvam dashboard.
 
 The worker persists a provider reference after submission. A lost submission response reuses the document key. Polling and result retries reuse the reference. A failed provider job cannot be converted into a success by retrying the same terminal result. Escalate it for review. A worker with the wrong mode refuses the job. Keep the API and worker on the same version and mode. Drain active work before changing deployments.
 
@@ -47,3 +48,9 @@ The worker persists a provider reference after submission. A lost submission res
 Use the pilot on a controlled machine. The local Compose configuration binds the web port to loopback. The browser test for separate identities uses a disposable private replay deployment with PILOT_INVITATIONS set to the local invitation file. CI configures that flow. Do not run browser tests against a live account.
 
 Before external hosting, finish the four browser checks, PostgreSQL privilege and isolation checks, restore drill, provider spend controls, TLS termination and managed secret configuration. Institutional SSO, policy governance, formal retention and incident response remain prerequisites for any real-data pilot.
+
+## Approved synthetic replacements
+
+Mount a read-only operator catalog at `/app/datasets/synthetic_replacements` in the API service. Put an independently authored synthetic PDF at `<case loan reference>/<document kind>/<filename>.pdf`. Review each file before adding it. The analyst can upload that exact file from the evidence tab. The server checks catalog membership, loan reference, currency and the supported one-page PDF schema before sending it to the worker. Unapproved bytes are discarded. Only rejection metadata is retained. Earlier source versions remain available to authorized staff.
+
+Shared PostgreSQL POST limits are enabled in Compose. The fixed per-minute ceilings cover session, voice and other commands across replicas. A hosted origin also requires private mode and HTTPS. Provision private reviewer and borrower accounts separately. The shared ceiling is an application safeguard. Capacity planning and per-network policies belong at the deployment gateway.

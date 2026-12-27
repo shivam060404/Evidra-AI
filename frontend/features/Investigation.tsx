@@ -17,6 +17,9 @@ export function Investigation({ w }: { w: Workspace }) {
   const path = "cases/" + row.id;
   const docs = Object.entries(d.docs || {}),
     failed = docs.filter(([, v]) => v.status === "failed").length,
+    retryable = docs.filter(
+      ([, v]) => v.status === "failed" && v.retryable !== false,
+    ).length,
     done = docs.filter(
       ([, v]) => v.status === "ready" || v.status === "review",
     ).length;
@@ -113,13 +116,13 @@ export function Investigation({ w }: { w: Workspace }) {
                   <small>Next step</small>
                   <b>{next}</b>
                 </div>
-                {failed > 0 && w.role === "analyst" && (
+                {retryable > 0 && w.role === "analyst" && (
                   <button
                     className="primary"
                     disabled={w.working}
                     onClick={() => w.send(path + "/documents/retry")}
                   >
-                    Retry failed sources ({failed})
+                    Retry failed sources ({retryable})
                   </button>
                 )}
                 {d.failed_investigation && w.role === "analyst" && (
@@ -159,7 +162,7 @@ export function Investigation({ w }: { w: Workspace }) {
                             : "Run investigation"}
                     </button>
                   )}
-                {!w.restricted && d.question && !d.messages.length && (
+                {!w.restricted && d.question && !d.busy && (
                   <button
                     className="secondary"
                     onClick={() => w.setRole("borrower")}

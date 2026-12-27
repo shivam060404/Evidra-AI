@@ -1,7 +1,12 @@
+from base64 import b64decode
 from hashlib import sha256
+from pathlib import Path
 
 from fastapi import Depends, HTTPException, Response
+from pydantic import Field
+from pypdf.errors import PyPdfError
 
+from backend.packages.ai_gateway.schemas.documents import read_source
 from backend.packages.integrations.storage import store
 from datasets.generate import root, titles
 
@@ -9,6 +14,7 @@ from ..core.budget import reserve
 from ..core.db import documents, enqueue, jobs, save, select, uid
 from ..core.http import Edit, access, api, auth, write
 from ..core.settings import cfg
+from ..evidence.revision import ensure_editable, invalidate
 
 
 @api.post("/cases/{cid}/documents", status_code=202)
@@ -63,7 +69,13 @@ def locate(ctx, key):
     row = access(ctx, cid)
     if role == "borrower":
         raise HTTPException(403)
-    return next(v for v in row["data"]["docs"].values() if v["id"] == key)
+    data = row["data"]
+    for doc in data["docs"].values():
+        if doc["id"] == key:
+            return doc
+    if key in data.get("document_history", {}):
+        return data["document_history"][key]
+    raise HTTPException(404, "Document unavailable")
 
 
 @api.get("/documents/{key}/extraction")
@@ -94,9 +106,15 @@ def retry(cid: str, body: Edit, ctx=Depends(auth)):
         d = row["data"]
         if d.get("mode", "replay") != cfg.mode or d.get("snapshot") or d.get("busy"):
             raise HTTPException(409, "The case is not eligible for extraction retry")
-        failed = [doc for doc in d["docs"].values() if doc["status"] == "failed"]
+        failed = [
+            doc
+            for doc in d["docs"].values()
+            if doc["status"] == "failed" and doc.get("retryable", True)
+        ]
         if not failed:
-            raise HTTPException(409, "No failed extractions")
+            raise HTTPException(
+                409, "No retryable extractions. Replace terminal sources."
+            )
         ids = []
         for doc in failed:
             previous = c.scalar(
@@ -120,3 +138,123 @@ def retry(cid: str, body: Edit, ctx=Depends(auth)):
         return dict(id=cid, jobs=ids)
 
     return write(ctx, cid, body, ["analyst"], recover)
+
+
+# A local operator mounts trusted synthetic samples. The browser cannot add to this catalog.
+replacement_catalog = Path("datasets/synthetic_replacements")
+
+
+class Replacement(Edit):
+    kind: str
+    pdf: str = Field(min_length=1, max_length=1_400_000)
+
+
+@api.post("/cases/{cid}/documents/replacement")
+def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
+    def replace(c, row, actor):
+        d = row["data"]
+        ensure_editable(row)
+        old = d["docs"].get(body.kind)
+        if body.kind not in titles or not old:
+            raise HTTPException(404, "Document type unavailable")
+        if old["status"] not in {"ready", "review", "failed"}:
+            raise HTTPException(409, "Wait for the current extraction")
+        pdf = b""
+        reason = "Invalid PDF encoding"
+        try:
+            pdf = b64decode(body.pdf, validate=True)
+        except ValueError:
+            pass
+        if pdf:
+            reason = "PDF is outside the operator-approved synthetic catalog"
+        if pdf and 0 < len(pdf) <= 1_050_000 and pdf.startswith(b"%PDF-"):
+            for candidate in (replacement_catalog / d["loan"] / body.kind).glob(
+                "*.pdf"
+            ):
+                if (
+                    candidate.stat().st_size == len(pdf)
+                    and candidate.read_bytes() == pdf
+                ):
+                    try:
+                        source = read_source(pdf, body.kind)
+                    except (PyPdfError, ValueError, TypeError):
+                        source = None
+                    if (
+                        source
+                        and source[0]["loan"] == d["loan"]
+                        and source[0]["currency"] == "INR"
+                    ):
+                        reason = ""
+                    else:
+                        reason = "Unsupported source format, loan reference or currency"
+                    break
+        if reason:
+            d["replacement_notice"] = reason
+            # Persist metadata only. Untrusted bytes never go to storage, display or Sarvam.
+            save(
+                c,
+                row,
+                actor,
+                "Replacement quarantined",
+                kind=body.kind,
+                reason=reason,
+                checksum=sha256(pdf).hexdigest() if pdf else None,
+            )
+            return dict(id=cid, status="quarantined", reason=reason)
+
+        checksum = sha256(pdf).hexdigest()
+        prior = c.scalar(
+            select(documents.c.id).where(
+                documents.c.tenant == row["tenant"],
+                documents.c.cid == cid,
+                documents.c.checksum == checksum,
+            )
+        )
+        if prior:
+            return dict(id=cid, status="duplicate", document=prior)
+
+        d.pop("replacement_notice", None)
+        reserve(c, 1)
+        key = uid()
+        version = old.get("version", 1) + 1
+        store(key, pdf)
+        c.execute(
+            documents.insert().values(
+                tenant=row["tenant"],
+                cid=cid,
+                id=key,
+                kind=body.kind,
+                actor=actor,
+                checksum=checksum,
+                data=dict(version=version, supersedes=old["id"]),
+            )
+        )
+        d.setdefault("document_history", {})[old["id"]] = old
+        d["docs"][body.kind] = dict(
+            id=key, status="queued", version=version, supersedes=old["id"]
+        )
+        job = enqueue(
+            c,
+            row,
+            "extract",
+            doc=key,
+            kind_name=body.kind,
+            checksum=checksum,
+            actor=actor,
+        )
+        d.setdefault("jobs", []).append(job)
+        invalidate(row, f"{body.kind} replaced with source version {version}")
+        if not any(doc["status"] == "failed" for doc in d["docs"].values()):
+            d.pop("error", None)
+        save(
+            c,
+            row,
+            actor,
+            "Document replacement registered",
+            document=key,
+            supersedes=old["id"],
+            job=job,
+        )
+        return dict(id=cid, status="queued", document=key, job=job)
+
+    return write(ctx, cid, body, ["analyst"], replace)

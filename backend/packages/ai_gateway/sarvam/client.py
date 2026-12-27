@@ -1,10 +1,13 @@
 import json
+import logging
 import time
+from time import monotonic
 from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
 
+from backend.api.app.core.budget import reserve_provider_request
 from backend.api.app.core.settings import cfg
 
 
@@ -19,15 +22,33 @@ def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwa
     )
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
+    operation = path.rsplit("/", 1)[-1]
     for attempt in range(3):
-        response = httpx.request(
-            method,
-            "https://api.sarvam.ai" + path,
-            headers=headers,
-            timeout=request_timeout,
-            follow_redirects=False,
-            **kwargs,
-        )
+        reserve_provider_request()
+        started = monotonic()
+        response = None
+        try:
+            response = httpx.request(
+                method,
+                "https://api.sarvam.ai" + path,
+                headers=headers,
+                timeout=request_timeout,
+                follow_redirects=False,
+                **kwargs,
+            )
+        finally:
+            logging.getLogger("evidra.sarvam").info(
+                "%s",
+                json.dumps(
+                    dict(
+                        event="sarvam_request",
+                        operation=operation,
+                        attempt=attempt + 1,
+                        status=response.status_code if response is not None else None,
+                        elapsed_ms=round((monotonic() - started) * 1000),
+                    )
+                ),
+            )
         if response.status_code != 429 and (
             method != "GET" or response.status_code < 500
         ):
@@ -140,10 +161,11 @@ def hypothesize(context):
     return json.loads(calls[0]["function"]["arguments"]), res.get("usage", {})
 
 
-def transcribe(audio, language):
+def transcribe(audio, language, container="webm"):
+    types = {"webm": "audio/webm", "mp4": "audio/mp4", "ogg": "audio/ogg"}
     return call(
         "/speech-to-text",
-        files={"file": ("recording.webm", audio, "audio/webm")},
+        files={"file": ("recording." + container, audio, types[container])},
         data=dict(model="saaras:v4", mode="transcribe", language_code=language),
     )["transcript"]
 

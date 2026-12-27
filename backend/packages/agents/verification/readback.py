@@ -9,7 +9,9 @@ def verify(bank, p, attempt):
     entries = loan["entries"]
     if p["fault"] == "incorrect":
         if p["kind"] == "adjustment":
-            entries[-1]["amount"] = "0.00"
+            for entry in entries:
+                if entry["operation"] == p["key"]:
+                    entry["amount"] = "0.00"
         else:
             op = dict(op, assignee="unknown")
     ok = (

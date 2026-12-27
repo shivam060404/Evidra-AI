@@ -42,6 +42,27 @@ export function Review({ w }: { w: Workspace }) {
             Snapshot {x.payload.snapshot} · Operation {x.payload.key}
           </small>
           {x.decision && <p>{x.decision.reason}</p>}
+          {x.manual_review && w.role === "reviewer" && !x.recovery_pending && (
+            <label>
+              Reconciliation reason
+              <input
+                value={reason}
+                maxLength={500}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <button
+                className="secondary"
+                disabled={w.working || reason.trim().length < 5}
+                onClick={() =>
+                  w.send(path + "/actions/" + x.id + "/reconciliation", {
+                    reason,
+                  })
+                }
+              >
+                Request independent read-back
+              </button>
+            </label>
+          )}
           {x.verification && (
             <>
               <b>

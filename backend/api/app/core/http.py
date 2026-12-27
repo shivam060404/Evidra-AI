@@ -10,6 +10,7 @@ from backend.api.app.core.db import (
     bind,
     cases,
     commands,
+    demo_revocations,
     engine,
     members,
     org,
@@ -42,6 +43,9 @@ def auth(req: Request):
                 org.c.session == digest(req.cookies.get("fs", "")),
                 org.c.name == req.headers.get("x-bank"),
                 org.c.expires > time.time(),
+                ~select(demo_revocations.c.digest)
+                .where(demo_revocations.c.digest == org.c.session)
+                .exists(),
             )
         )
         if not t:

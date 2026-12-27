@@ -5,12 +5,13 @@ from pathlib import Path
 
 import httpx
 
+from backend.api.app.core.budget import ProviderBudgetExhausted
 from backend.api.app.core.db import bind, cases, engine, jobs, org, save, select
 from backend.api.app.core.settings import cfg
 from backend.packages.ai_gateway.sarvam.errors import explain
 
 from .tasks.execute import execute
-from .tasks.extract import Pending, extract
+from .tasks.extract import Pending, ProviderExtractionFailed, extract
 from .tasks.investigate import commit, run
 
 
@@ -91,6 +92,8 @@ def apply_result(c, row, j, result):
                 return None
             doc["status"] = status
             return f"{kind.title()} {status}"
+        for field in result.get("fields", {}).values():
+            field["version"] = doc.get("version", 1)
         doc.update(result)
         return kind.title() + " processed"
     if j.kind in ("admit", "dispatch", "verify"):
@@ -105,7 +108,11 @@ def record_failure(c, j, where, exc):
         and 400 <= exc.response.status_code < 500
         and exc.response.status_code not in (408, 429)
     )
-    final = permanent or errors >= 3 or isinstance(exc, (TimeoutError, ValueError))
+    final = (
+        permanent
+        or errors >= 3
+        or isinstance(exc, (TimeoutError, ValueError, ProviderBudgetExhausted))
+    )
     delay = 2 ** min(errors, 5)
     if isinstance(exc, httpx.HTTPStatusError):
         retry = exc.response.headers.get("Retry-After", "")
@@ -140,13 +147,33 @@ def record_failure(c, j, where, exc):
         if doc["id"] != j.data["doc"] or doc["status"] in ("ready", "review", "failed"):
             return
         doc.update(status="failed", failed_job=j.id)
+        if isinstance(exc, ProviderExtractionFailed):
+            doc["retryable"] = False
+            doc["error"] = (
+                "Provider job finished unsuccessfully. Replace the source with an approved synthetic PDF."
+            )
+
     if j.kind == "investigate":
         if data.get("busy") != j.id:
             return
         data["failed_investigation"] = j.id
         data.pop("busy", None)
         data["owner"] = "analyst"
+    if j.kind in ("admit", "dispatch", "verify"):
+        action = next((x for x in data["actions"] if x["id"] == j.data["action"]), None)
+        if not action or action["status"] in ("invalidated", "verified", "failed"):
+            return
+        action.pop("recovery_pending", None)
+        if j.kind == "admit" and action["status"] == "approved":
+            action["status"] = "failed"
+        else:
+            action["status"] = "unknown"
+            action["manual_review"] = True
+        row["status"] = "Review"
+        data["owner"] = "reviewer"
     data["error"] = j.kind + " failed • manual review required"
+    if isinstance(exc, ProviderBudgetExhausted):
+        data["error"] += " · Daily Sarvam request limit reached"
     if isinstance(exc, httpx.HTTPError):
         data["error"] += " · " + explain(exc)
     save(c, row, "worker", "Job failed", job=j.id)

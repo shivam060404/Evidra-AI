@@ -3,6 +3,11 @@ import { useSpeech } from "../hooks/speech";
 import { Mic, Volume2 } from "lucide-react";
 import type { Workspace } from "../hooks/workspace";
 export function Conversation({ w }: { w: Workspace }) {
+  return (
+    <ReplyPanel key={w.row?.data.question_id ?? w.row?.data.question} w={w} />
+  );
+}
+function ReplyPanel({ w }: { w: Workspace }) {
   const row = w.row!,
     d = row.data;
   const [lang, setLang] = useState("hi-IN"),
@@ -56,7 +61,7 @@ export function Conversation({ w }: { w: Workspace }) {
           </small>
         </div>
       ))}
-      {d.question && !d.messages.length && w.role === "borrower" ? (
+      {d.question && !d.busy && w.role === "borrower" ? (
         <>
           {w.mode === "live" ? (
             <>
@@ -153,7 +158,7 @@ export function Conversation({ w }: { w: Workspace }) {
         </>
       ) : (
         <p>
-          {d.question && d.messages.length
+          {d.question && d.busy
             ? "Reply saved. Awaiting review."
             : d.question
               ? w.restricted

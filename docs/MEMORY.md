@@ -31,3 +31,19 @@ The workspace uses a responsive queue and a separate speech hook. Microphone str
 ## Release audit · 25 December 2026
 
 See RELEASE_AUDIT.md for the 18-module assessment. The isolated audit project used replay on port 3108 and was stopped after testing. The regular local stack remains live demo on port 3000. No new Sarvam billing test was performed. Pending review tasks must wait for borrower clarification. New adjustments bind the rule evaluation digest and recheck sources at review, admission and dispatch. The policy version changed. Check pending operations before rolling this change to any other workspace. The current frontend uses available_actions from the analyst detail response, resets reviewer drafts on version change and reads incremental event batches. Keep browser test traces outside Docker contexts.
+
+## Independent evaluation · 27 December 2026
+
+Compose defaults to 120 Sarvam HTTP attempts per UTC day. Migration 003 stores the shared counter. API and worker reserve each attempt before network I/O, including retries, and hosted live mode requires a configured limit and PostgreSQL. The counter does not measure debits. An unconfigured native diagnostic remains independent of the application database. The audit used fresh synthetic PDFs in an isolated bind mount and separate replay and live cases. Live requests returned HTTP 402. Private replay, a worker restart and logical database restoration were verified. See RELEASE_AUDIT.md.
+
+## Unseen synthetic case regression
+
+Hypothesis options now cover rate, tenure, schedule and arithmetic residual findings as well as fees and insurance. Replay selects from those supported options. The unseen-case regression generates PDFs inside a temporary directory and runs them through the real API, storage, worker and parser. It leaves the demo fixtures intact.
+
+## Phase follow-up decisions
+
+The read-only operator catalog is the intake trust boundary. Never parse or send unmatched uploaded bytes to a provider. The quarantine journal retains metadata. Candidate revisions invalidate pending and approved operations while case rows are locked. The original sandbox receipt cannot be redefined by a revised statement.
+
+A borrower message belongs to a specific run and open question ID. Automatic clarification asks at most once per supported issue, while unresolved findings go to staff review. Reviewer follow-up resumes the same case using reported evidence. Read-back recovery never enqueues a dispatch. Existing simulation faults remain deterministic.
+
+Migration 004 stores a bounded set of shared HTTP window counters. Migration 005 stores the hash of an invalidated demo session. Existing deployments apply both migrations before API startup.

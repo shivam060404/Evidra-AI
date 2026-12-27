@@ -33,6 +33,7 @@ def proposal_status(row, kind):
         return "Existing action"
     if kind == "adjustment" and (
         r["review"] is None
+        or d.get("sandbox_original_credit", r.get("credit")) != r.get("credit")
         or Decimal(r["review"]) <= 0
         or set(r["findings"]) - {"insurance", "fee"}
         or Decimal(r["expected"]) != Decimal(r["credit"]) + Decimal(r["review"])

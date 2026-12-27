@@ -59,7 +59,7 @@ def render(d, role, version):
         parts.append("<h2>Source register</h2>")
         for kind, doc in d["docs"].items():
             parts.append(
-                f"<h3>{safe(kind.title())} · v1 · page 1</h3><small>{safe(doc['id'])}</small>"
+                f"<h3>{safe(kind.title())} · v{safe(doc.get('version', 1))} · page 1</h3><small>{safe(doc['id'])}</small>"
             )
             parts.append(
                 table(
@@ -90,6 +90,35 @@ def render(d, role, version):
                 ],
             )
         )
+        if d.get("document_history"):
+            parts.append("<h2>Prior source versions</h2>")
+            parts.append(
+                table(
+                    ["Source ID", "Original version", "Last extraction state"],
+                    [
+                        (doc_id, doc.get("version", 1), doc["status"])
+                        for doc_id, doc in d["document_history"].items()
+                    ],
+                )
+            )
+        if d.get("escalation"):
+            summary = d["escalation"]
+            parts.append("<h2>Open findings</h2>")
+            parts.append("<p>" + safe(summary["reason"]) + "</p>")
+            parts.append(
+                table(
+                    ["Finding", "Disposition"],
+                    [
+                        (
+                            finding,
+                            d.get("closure", {})
+                            .get("dispositions", {})
+                            .get(finding, "Staff review required"),
+                        )
+                        for finding in summary["findings"]
+                    ],
+                )
+            )
         parts.append("<h2>RBI review questions</h2>")
         for rule in d["rules"]:
             parts.append(

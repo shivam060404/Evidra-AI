@@ -3,8 +3,19 @@ import time
 
 from fastapi import HTTPException, Request, Response
 from pydantic import SecretStr
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from ..core.db import bind, engine, members, org, select, sessions, uid
+from ..core.db import (
+    bind,
+    demo_revocations,
+    engine,
+    members,
+    org,
+    select,
+    sessions,
+    uid,
+)
 from ..core.http import Body, api, digest
 from ..core.settings import cfg
 from .identity import identity
@@ -85,7 +96,13 @@ def session(req: Request, res: Response, reset: bool = False):
         rows = (
             c.execute(
                 select(org)
-                .where(org.c.session == digest(token), org.c.expires > time.time())
+                .where(
+                    org.c.session == digest(token),
+                    org.c.expires > time.time(),
+                    ~select(demo_revocations.c.digest)
+                    .where(demo_revocations.c.digest == org.c.session)
+                    .exists(),
+                )
                 .order_by(org.c.name)
             )
             .mappings()
@@ -93,6 +110,13 @@ def session(req: Request, res: Response, reset: bool = False):
         )
         if rows and not reset:
             return dict(tenants=[r.name for r in rows], mode=cfg.mode)
+        if rows:
+            insert = pg_insert if c.dialect.name == "postgresql" else sqlite_insert
+            c.execute(
+                insert(demo_revocations)
+                .values(digest=digest(token), expires=max(row.expires for row in rows))
+                .on_conflict_do_nothing()
+            )
         token = secrets.token_urlsafe(32)
         names = ["Aster Bank", "Nila Bank"]
         for name in names:

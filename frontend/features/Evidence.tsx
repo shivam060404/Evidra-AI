@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import type { Workspace } from "../hooks/workspace";
+import { Replacement } from "./Replacement";
 import { titles, Badge } from "../components/ui";
 
 function Page({ url }: { url: string }) {
@@ -33,7 +34,12 @@ function Page({ url }: { url: string }) {
   return fallback ? (
     <iframe title="Source PDF" src={url + "#page=1"} />
   ) : (
-    <canvas ref={canvas} className="w-full" />
+    <canvas
+      ref={canvas}
+      className="w-full"
+      role="img"
+      aria-label="Original source document preview"
+    />
   );
 }
 export function Evidence({
@@ -90,11 +96,15 @@ export function Evidence({
         </select>
         <Badge text={doc.status} />
       </header>
+      {doc.error && <p role="alert">{doc.error}</p>}
       <div className="split">
         <div className="paper">{url && <Page key={url} url={url} />}</div>
         <div>
           <h3>Extracted fields</h3>
-          <small>Version 1 · Page 1</small>
+          <small>Version {doc.version ?? 1} · Page 1</small>
+          {w.role === "analyst" && (
+            <Replacement key={doc.id} w={w} kind={kind} />
+          )}
           {doc.mode && (
             <small>
               {doc.mode === "live" ? "Sarvam Extract" : "Fixture replay"} ·{" "}

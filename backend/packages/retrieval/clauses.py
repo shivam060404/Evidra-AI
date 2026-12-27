@@ -1,20 +1,26 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from sqlalchemy import text
 
 source = Path("knowledge/regulations/rbi.json")
+registry = source.with_name("versions.json")
 
 
 def lookup(locator, query="", conn=None):
     try:
-        pack = json.loads(source.read_text())
+        raw = source.read_bytes()
+        pack = json.loads(raw)
+        registered = json.loads(registry.read_text()).get(pack["version"])
+        digest = sha256(raw).hexdigest()
         passage = pack["clauses"].get(locator)
         if (
             pack["issuer"] != "RBI"
             or pack["url"]
             != "https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13140"
-            or pack["version"] != "2026-10-01"
+            or not registered
+            or registered["sha256"] != digest
             or not isinstance(passage, str)
             or not passage.strip()
         ):
@@ -32,4 +38,11 @@ def lookup(locator, query="", conn=None):
                 return None
         elif query.lower() not in passage.lower():
             return None
-    return dict(id=locator, summary=passage, url=pack["url"], version=pack["version"])
+    return dict(
+        id=locator,
+        summary=passage,
+        url=pack["url"],
+        version=pack["version"],
+        source_digest=digest,
+        review_status=registered["review_status"],
+    )

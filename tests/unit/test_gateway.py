@@ -81,3 +81,44 @@ def test_inspection_schema_is_scoped_to_current_evidence(monkeypatch):
 
     monkeypatch.setattr(client, "call", send)
     assert client.hypothesize(context)[0] == payload
+
+
+def test_daily_limit_counts_retries_and_blocks_network(client, monkeypatch):
+    import httpx
+    import pytest
+    from pydantic import SecretStr
+
+    from backend.api.app.core.budget import ProviderBudgetExhausted
+    from backend.packages.ai_gateway.sarvam import client as gateway
+
+    monkeypatch.setattr(gateway.cfg, "mode", "live")
+    monkeypatch.setattr(gateway.cfg, "sarvam_key", SecretStr("test"))
+    monkeypatch.setattr(gateway.cfg, "live_requests_per_day", 2)
+    monkeypatch.setattr(gateway.time, "sleep", lambda _: None)
+    attempts = []
+
+    def limited(method, url, **kwargs):
+        attempts.append(method)
+        return httpx.Response(429, request=httpx.Request(method, url))
+
+    monkeypatch.setattr(gateway.httpx, "request", limited)
+    for route in ["/speech-to-text", "/v2/chat/completions"]:
+        with pytest.raises(ProviderBudgetExhausted):
+            gateway.call(route)
+    assert attempts == ["POST", "POST"]
+
+
+def test_transcription_multipart_media_types(monkeypatch):
+    calls = []
+
+    def send(path, **kwargs):
+        calls.append(kwargs["files"]["file"])
+        return {"transcript": "synthetic"}
+
+    monkeypatch.setattr(client, "call", send)
+    for container in ("mp4", "ogg"):
+        assert client.transcribe(b"sample", "en-IN", container) == "synthetic"
+    assert calls == [
+        ("recording.mp4", b"sample", "audio/mp4"),
+        ("recording.ogg", b"sample", "audio/ogg"),
+    ]

@@ -79,14 +79,20 @@ export function useSpeech(
       w.fail("Could not record or transcribe. Please type your reply.");
     };
     try {
-      if (!MediaRecorder.isTypeSupported("audio/webm")) throw Error();
+      const mimeType = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw Error();
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (token !== generation.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       const recorder = new MediaRecorder(stream, {
-        mimeType: "audio/webm",
+        mimeType,
         audioBitsPerSecond: 64000,
       });
       mic.current = recorder;
@@ -98,7 +104,7 @@ export function useSpeech(
         if (token !== generation.current) return;
         window.clearTimeout(timer.current);
         setStage("transcribing");
-        const blob = new Blob(chunks, { type: "audio/webm" });
+        const blob = new Blob(chunks, { type: recorder.mimeType });
         if (!blob.size || blob.size > 1125000) return failed();
         const reader = new FileReader();
         reader.onerror = failed;

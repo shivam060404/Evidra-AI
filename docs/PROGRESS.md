@@ -1,3 +1,7 @@
+# Independent evaluation · 27 December 2026
+
+Verified the alternate six-document case in a private replay browser run, including same-run recovery after worker restart, timeout read-back and report download. The new live provider checks returned HTTP 402. Shared Sarvam request admission, PostgreSQL restore and headed Chrome microphone access passed locally. Public deployment remains pending an authorized host and HTTPS origin. See the [release audit](RELEASE_AUDIT.md) for observed latency, case figures and the remaining gates.
+
 # Release audit · 25 December 2026
 
 [All 18 modules, T01–T18 evidence and release gates](RELEASE_AUDIT.md)
@@ -64,3 +68,19 @@ Local synthetic replay works through both dispute endings. Release is blocked on
 Shell DNS and outbound connections are restricted here. Docker socket access was denied. Local PostgreSQL shared memory and Chromium bootstrap were previously denied. The host result establishes one successful Document AI extraction. Full live investigation, voice, dashboard credit use, PostgreSQL roles, MinIO, Playwright and HTTPS deployment remain unverified. No public remote or submission is configured.
 
 Next run the [private pilot](PRIVATE_PILOT.md) in replay against PostgreSQL and MinIO, then run one full live dispute with measured credit use. Require independent regulatory review and finish operational release checks before any institutional pilot.
+
+## Unseen synthetic case regression
+
+Two generated PDF bundles using the same disputed case selection produced different replay results. The INR 510,200 matched bundle produced no findings. The INR 640,000.75 bundle produced rate, tenure, schedule and INR 999.75 residual findings. Parsed evidence backed each finding, and the API blocked an adjustment on both bundles. All 75 Python tests passed. The test uses the same six document types and label schema. No live model call was made.
+
+## Final live verification attempt
+
+Fresh Document AI and 105B access probes both returned HTTP 402. The shared unseen-case generator and live-only verification command are documented in the [release audit](RELEASE_AUDIT.md). All 75 Python tests, Ruff and TypeScript passed. Public deployment and live case verification remain open.
+
+## Two unseen cases passed live Sarvam verification
+
+The replacement key passed live 105B access. Both unseen bundles completed with live Document AI and Sarvam 105B, 68 of 68 source fields, 12 byte-identical PDF downloads and two rejected unsupported adjustments. Private Chromium smoke and PostgreSQL role checks passed locally. See the [release audit](RELEASE_AUDIT.md#successful-private-live-verification-after-credential-update) for timings, usage and remaining release gates.
+
+## Phases 0–8 follow-up implementation
+
+Added controlled synthetic replacement and source history, rule integrity checks, same-run follow-up questions, reviewer-triggered evidence requests, independent read-back recovery, terminal extraction handling, shared POST ceilings and demo cookie revocation. The live run processed six original pages and one replacement with Sarvam, plus Hindi and English playback. See the release audit for measured tests and open acceptance criteria.

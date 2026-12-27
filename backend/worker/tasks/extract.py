@@ -10,6 +10,10 @@ from backend.packages.ai_gateway.schemas.documents import parse, read_source
 from backend.packages.integrations.storage import store
 
 
+class ProviderExtractionFailed(ValueError):
+    """A terminal provider job cannot be recovered by polling it again."""
+
+
 @dataclass(frozen=True)
 class Pending:
     payload: dict
@@ -41,7 +45,7 @@ def extract(row, p):
     if phase == "poll":
         state = client.status(p["ref"])
         if state in client.TERMINAL_FAILURES:
-            raise ValueError("Provider rejected or failed the extraction")
+            raise ProviderExtractionFailed("Provider rejected or failed the extraction")
         if state == "completed":
             return Pending(dict(p, phase="results", errors=0), 0)
         polls = p["polls"] + 1

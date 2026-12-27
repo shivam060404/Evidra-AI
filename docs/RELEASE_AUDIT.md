@@ -1,4 +1,41 @@
-# Evidra AI · release audit · 25 December 2026
+# Evidra AI · release audit
+
+## Independent evaluation · 27 December 2026
+
+**Release decision** — The private synthetic workflow passed the local PostgreSQL and MinIO rehearsal with new amounts. Public deployment and current live provider verification are blocked.
+
+### Provider checks
+
+| Operation | Observed result | Observed latency and usage |
+|---|---|---|
+| Document AI Extract | The private application registered six pages. The first observed submission failed with HTTP 402. | Six pages admitted locally. No successful provider result, elapsed time or provider page usage was returned for the failed case. |
+| Sarvam 105B | One independent tool-call probe received HTTP 402 and a billing-related response. | 0.35 s. No model output or token usage returned. |
+| Bulbul v4 Flash | Hindi and English each received HTTP 402 and a billing-related response. | 0.40 s for Hindi and 0.36 s for English. No audio returned. |
+| Saaras v4 | An independent synthetic English WAV probe received HTTP 402. | 0.87 s. No transcript returned. |
+
+A populated environment template existed in Git history at commit `e204b5cba660`. The working template now has empty credentials. Revoke the exposed provider credential and rotate affected infrastructure credentials before release. History cleanup and remote publication were outside this audit run.
+
+Provider credit debits require the account dashboard. Request latency above is client wall-clock time to the failed response. Previous successful calls remain documented in [LIVE_RUN.md](LIVE_RUN.md) and [PROGRESS.md](PROGRESS.md). The live application never fell back to replay. The replay run below used a separate case and explicitly switched provider modes before it began.
+
+### Alternate synthetic case and recovery
+
+The application ingested six new PDFs in an isolated Compose project. The original fixture directories were left intact. The replacement bundle used the supported one-page synthetic schema with a new layout, a principal of INR 780,000.00, KFS fee of INR 6,400.00, collected fee of INR 9,850.50, insurance of INR 12,750.25, and a 24-month term at 12.75%. The existing disputed demo reference was retained for fixture routing. This exercises different amounts inside the supported schema. General OCR and arbitrary uploads remain outside the evidence.
+
+- Case `4e2b587876764af59e43c96af2112c9d` entered AwaitingEvidence with INR 22,600.75 deducted, zero arithmetic residual and INR 16,200.75 under review.
+- Chromium used three independent invitation sessions with the production Next.js build. The KFS preview rendered and the fee comparison matched the new documents. The borrower verified the question in Hindi and English and submitted a typed reply.
+- A worker restart while waiting preserved run `b67ac96a2a314dfe9a95ef82ccef06b3`. The reply resumed that run once and left source arithmetic unchanged.
+- The reviewer approved the synthetic timeout scenario. Read-back verified the original INR 757,399.25 and exactly one INR 16,200.75 adjustment for total receipts of INR 773,600.00. The reviewer recorded both dispositions, closed the case and downloaded the report.
+- Headless Chromium failed to open the host microphone with NotSupportedError. Headed Chrome opened one live audio track on the loopback origin and immediately stopped it. No audio was captured or sent by that device probe. Live multilingual recording and transcription over a deployed origin remain unverified.
+
+### Reliability and release checks
+
+- 73 Python tests and seven Chromium regressions passed. The browser suite used a fresh stock-fixture PostgreSQL and MinIO project with both demo and private modes. The separate alternate-amount scenario also passed. Ruff, TypeScript, npm audit and the Next.js container build passed. The npm audit reported zero known vulnerabilities at test time.
+- Alembic upgraded the isolated evaluation database to 003. PostgreSQL role and isolation checks passed for appuser and workeruser. Private browser reset returned 403 by design. Private workspace reset uses fresh operator-provisioned invitations.
+- A shared PostgreSQL request counter allowed four out of twelve simultaneous admission attempts across the API and worker. The limit counts retries, polls, chat and speech. It is distinct from the page cap and from billing credits.
+- Restored a logical PostgreSQL backup into a new database and matched the closed case version, review amount and ledger row count. This drill covered the database. Object volume restoration and recovery objectives remain unverified.
+- Public HTTPS and deployed browser smoke tests are pending a deployment environment, origin and authorized access. Broader OCR, multi-issue escalation, approved regulatory versions, managed identity and credentials, distributed HTTP traffic limits, load testing and cross-browser accessibility remain open. Use synthetic records and the sandbox for evaluation.
+
+## Baseline evaluation · 25 December 2026
 
 **Decision** — The synthetic investigation workflow passes local release rehearsals. Public hosting and real financial records remain out of scope until the release gates below are met. A successful sandbox read-back establishes what the simulator recorded. It establishes no borrower entitlement.
 
@@ -62,3 +99,62 @@
 2. Phase 9 remains open. Verify HTTPS, private deployment, isolation, endpoint limits, backup video, release revision, measured credits and submission receipts. No submission or external publication was attempted. This workspace has no Git metadata.
 3. Phase 10A–F remains gated by institutional approval. Complete privacy, retention and deletion controls, signed rules and evaluation thresholds, least-privilege storage, managed identities, read-only pilot, backup restoration and load tests, distributed quotas, monitoring, incident response and controlled-write governance before considering expansion. Current settings intentionally reject real banking connectors.
 
+
+## Final live verification attempt
+
+The current workspace key matched a credential from the historical environment template. One synthetic KFS submission returned a billing-related HTTP 402 in 0.437 seconds. A separate Sarvam 105B tool-call probe returned a billing-related HTTP 402 in 0.268 seconds. No successful extraction, model response, token usage or credit debit was observed. The two unseen cases have no fresh live result. Public HTTPS deployment and public browser smoke testing remain blocked on an authorized host and origin.
+
+### Repeat the live verification
+
+1. Rotate the exposed provider key, enable credits, and set the replacement in the ignored environment file. Record the account dashboard balance before and after the run.
+2. Generate both synthetic bundles with `python3.12 -m datasets.release_cases .data/final-release-bundles`. Use a new directory for each generation.
+3. Start an isolated PostgreSQL and MinIO Compose project in private live mode. Mount the generated bundle directory read-only at `/app/datasets/synthetic_documents` on its API service. Configure at least 12 admitted pages and enough HTTP request capacity for polling and reasoning. Provision a fresh private workspace using the [operator runbook](PRIVATE_PILOT.md).
+4. Run `PYTHONPATH=. python3.12 tests/agent_evaluation/live_release.py ORIGIN FIXTURES INVITATIONS RECEIPT.json` from the project root. The verifier requires private live mode, checks all 68 fields and validates read-back of original PDFs, model citations, reconciliation and policy denial. The receipt records reported provider usage, the validated inspect output and elapsed times. Credit consumption is a separate dashboard measurement.
+5. Run the browser smoke test against the approved HTTPS origin on a disposable workspace. Keep the generated bundles and receipts private until reviewed.
+
+Ruff, TypeScript and all 75 Python tests passed. Fixture generation produced six PDFs and 34 source fields per case.
+
+## Successful private live verification after credential update
+
+On 27 December 2026, the configured replacement key differed from the key in the historical template. A separate 105B access probe returned a valid tool response in 429 ms with 359 tokens. Both unseen cases then passed in a private live Compose stack with PostgreSQL, MinIO and the production Next.js build.
+
+| Case | Extraction | Investigation | 105B usage | Decision |
+|---|---:|---:|---:|---|
+| Matching · INR 510,200 principal | 34/34 fields, 88.838 s | 2.027 s | 927 prompt + 20 completion | Matching charges, no discrepancy or available action |
+| Conflict · INR 640,000.75 principal | 34/34 fields, 8.134 s | 62.516 s | 2,469 prompt + 391 completion | Rate, tenure, installment count and INR 999.75 residual findings. Review task only. |
+
+Both extraction counts include source-page and confidence checks. The original 12 PDFs matched the generated sources byte for byte when retrieved through the authenticated API. The matching case had no conflicting evidence to cite. For the conflict case, 105B selected eight allowed hypotheses and cited ten valid source fields spanning the four findings. The model also selected review. The server denied an unsupported adjustment in each case with HTTP 409 and recorded no operation.
+
+The stack admitted 12 pages and reserved 38 outbound HTTP attempts, including submits, status checks, downloads and 105B calls. Sarvam reported 12 successful pages and 3,807 tokens for the two-case workflow. Dashboard credits were not available for measurement. Pipeline durations include the worker queue and polling intervals. The high observed latency requires further characterization before setting a service-level objective.
+
+Chromium opened both private live cases on loopback, confirmed their review states and visible actions, and rendered both original KFS pages. PostgreSQL isolation and privilege checks passed with both service roles after provisioning a second private tenant. The validated tool responses and request timings are retained locally under `.data/final-live-release/`. This run covered the supported six document schemas. Public HTTPS deployment and public browser smoke testing are still open.
+
+## Phases 0–8 follow-up verification
+
+This change set implements the additional paths listed below. Existing replay fixtures and previously verified live receipts are preserved. The financial ledger remains simulated. Phase 9 remains gated.
+
+| Phase / module | Implemented and exercised | Remaining acceptance scope |
+|---|---|---|
+| 0 · MOD-17 | Regression coverage for replacement, follow-up, terminal job recovery, rule tampering, HTTP ceilings and revoked demo sessions. Existing unseen-case live verifier retained. | Representative independent documents, remote CI evidence, and provider cost and tail-latency baselines. |
+| 0 · MOD-18 | Migrations 004 and 005 introduce shared HTTP windows and demo-session revocation. Existing PostgreSQL provider budget and redacted timing logs retained. | Managed secrets, fleet dashboards, long-running monitoring and spend alerts. |
+| 1 · MOD-01/02/14 | Demo reset revokes the prior digest. Private invitation tenancy retained. Replacement, quarantine, reviewer requests and read-back recovery create audit events. Shared PostgreSQL POST ceilings apply across replicas. | Public gateway isolation and traffic testing, multi-replica load, and long-lived browser SSE. |
+| 2 · MOD-03/04 | Approved synthetic PDF replacement retains prior bytes and field version. Invalid intake is quarantined as an audit record without storing untrusted bytes. Live extraction succeeded for the replacement. Terminal provider jobs are distinguished from retryable failures. | Arbitrary upload, JPEG/PNG and independent OCR corroboration are outside the current acceptance path. Image-only sources cannot establish financial facts. |
+| 3 · MOD-05/06 | Supersession links and old source access retained. Snapshot invalidation clears stale derived values. A statement revision cannot redefine the original sandbox receipt. | General entity resolution and broader transaction shapes remain outside the synthetic fixture scope. |
+| 4 · MOD-07/10 | The source registry binds the current rule version to exact registered bytes. Modified sources fail validation. Existing snapshots retain prior summaries. Approvals still revalidate the current source and operation scope. | Independent compliance sign-off and signed rule artifacts are pending. The digest is an integrity check, not a signature or an approval. |
+| 5 · MOD-08 | The agent asks about authorization and can follow up on contradictory terms on the same investigation. Each question has a stable ID, reported evidence is tied to that question, and unresolved findings are escalated to staff. Regression tests exercise two questions in one run. | General evidence planning and full plan budget coverage across arbitrary issues remain incomplete. The current agent uses bounded question templates and staff escalation. |
+| 5 · MOD-09 | Live Bulbul and Saaras passed for Hindi and English. Chromium encoded synthetic playback as WebM and the borrower voice route transcribed both clips. | Real speaker-to-microphone-to-confirmation verification needs a consenting participant. This test used synthetic audio. |
+| 6 · MOD-11/16 | A reviewer can request follow-up, the borrower can answer, and the worker returns the same run to review. Deterministic approval and the sandbox connector remain in place. | Typed reported evidence is supported. A borrower attachment or external document collection workflow is still open. |
+| 7 · MOD-12/13 | Terminal verification can be recovered by reviewer-requested read-back. It never redispatches the financial operation. The worker checks the original receipt before write. Regression verifies a recovery still has exactly one later credit. | Operator resolution of permanently unconfirmable operations and independent load and outage drills are open. |
+| 8 · MOD-15 | Reports include source history and dispositions. A Chromium replacement scenario verifies the UI. Chromium and WebKit private login smoke checked viewport and focus. | Firefox could not launch in this environment. Full accessibility and cross-browser workflow review, public deployment smoke and measured credits remain open. |
+
+### Live observations
+
+- The private live case processed all six originals. Initial extraction took 88.882 seconds and 105B reported 1,954 tokens for that investigation.
+- The replacement agreement reached version 2 in 24.254 seconds end to end, with one successful page and confidence 0.9767 for the INR 21,500 fee. The original version still returned INR 20,000.
+- Hindi and English Bulbul playback returned HTTP 200 in 2.670 and 2.350 seconds. Saaras returned HTTP 200 for both synthetic clips in 0.859 and 20.973 seconds and preserved both quoted amounts. Logs are retained under `.data/module-verification/`.
+- The live stage through replacement recorded seven admitted pages and 25 outbound Sarvam HTTP attempts under migration 004. Later transcription was a separate follow-up. Provider dashboard credit debits were not measured.
+- The backend suite passed 83 tests. Ruff, TypeScript and npm audit passed. The npm audit reported zero known vulnerabilities at run time.
+- The final production build passed **eight Chromium scenarios** against isolated PostgreSQL and MinIO at migration 005, including the three-account private test. Service-role isolation passed for both appuser and workeruser. A PostgreSQL reset check rejected the old cookie, and the shared HTTP ceiling admitted exactly four of twelve concurrent checks at a limit of four.
+- The final backend suite passed **84 tests** after adding browser recording container fallbacks. The frontend production build and TypeScript checks passed. Saaras accepted the synthetic M4A sample through the actual borrower route in **0.562 seconds**, recovered both amounts, and brought the isolated migration-005 live stack's recorded HTTP attempts to 29. Ogg has multipart contract coverage. It has no fresh live browser receipt.
+- Operators can inspect aggregate worker job counts, expired leases and admitted provider attempts with `docker compose exec -T worker python -m backend.worker.status`. The command emits no case IDs, evidence or credentials.
+- The archived-version download passed a targeted Chromium retest after the final frontend update. The operator status command ran under the restricted PostgreSQL worker identity and returned zero expired leases and 29 admitted provider attempts. Those attempts are operational usage rather than invoice credits.

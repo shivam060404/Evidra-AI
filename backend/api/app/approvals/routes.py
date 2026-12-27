@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import Depends, HTTPException
 from pydantic import Field
 
+from backend.packages.agents.investigation.clarifications import REVIEWER, open_question
 from backend.packages.rules_engine.policy import authorize, version
 
 from ..actions.service import fingerprint, propose, source_valid
@@ -51,6 +52,12 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
             raise HTTPException(409, "Invalid proposal")
         if body.decision == "approve" and not source_valid(x["payload"], d):
             raise HTTPException(409, "Rule source changed. Review the evidence again.")
+        if body.decision == "request" and d.get("clarification_counts", {}).get(
+            "reviewer", 0
+        ):
+            raise HTTPException(
+                409, "This investigation has already requested reviewer follow-up"
+            )
         decision = dict(
             **body.model_dump(),
             reviewer=a,
@@ -72,6 +79,11 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
         if x["status"] == "approved":
             d["owner"] = "worker"
             enqueue(c, row, "admit", action=key)
+        if body.decision == "request":
+            open_question(d, "reviewer", REVIEWER)
+            d["owner"] = "borrower"
+            d["next"] = "reviewer"
+            row["status"] = "AwaitingEvidence"
         save(c, row, a, "Reviewer " + body.decision, action=key)
         return dict(id=row["id"], status=x["status"])
 

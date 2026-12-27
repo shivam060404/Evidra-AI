@@ -5,15 +5,30 @@ from ..evidence.tools import inspect_evidence
 
 
 def suggest(r, docs=None):
-    options = []
-    ids = []
-    for link in r["links"]:
-        if link["relation"] == "contradicts":
-            ids.extend(link["facts"])
-    if "fee" in r["findings"]:
-        options += ["revised terms", "fee collection error"]
-    if "insurance" in r["findings"]:
-        options += ["separate authorization", "missing disclosure"]
+    options_by_finding = {
+        "fee": ("revised terms", "fee collection error"),
+        "insurance": ("separate authorization", "missing disclosure"),
+        "rate": ("rate amendment omitted", "rate recorded incorrectly"),
+        "months": ("tenure amendment omitted", "tenure recorded incorrectly"),
+        "schedule": (
+            "schedule version mismatch",
+            "installment count recorded incorrectly",
+        ),
+        "residual": ("unitemized deduction", "net credit recorded incorrectly"),
+    }
+    options = [
+        option
+        for finding in r["findings"]
+        for option in options_by_finding.get(finding, ())
+    ]
+    ids = list(
+        dict.fromkeys(
+            fact
+            for link in r["links"]
+            if link["relation"] == "contradicts"
+            for fact in link["facts"]
+        )
+    )
     if not options:
         options = ["manual comparison"] if r["findings"] else ["matching charges"]
     steps = ["authorization", "review"] if "insurance" in r["findings"] else ["review"]

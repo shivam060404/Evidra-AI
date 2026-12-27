@@ -12,6 +12,7 @@ def explain(error: Exception) -> str:
         reason = {
             400: "Invalid request",
             401: "Authentication failed",
+            402: "Provider billing or credits require attention",
             403: "Access denied",
             413: "Document too large",
             422: "Request validation failed",

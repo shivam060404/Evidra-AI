@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException
 from pydantic import Field
 
-from ..core.db import save
+from ..core.db import enqueue, save
 from ..core.http import Edit, access, api, auth, write
 
 
@@ -53,3 +53,39 @@ def close(cid: str, body: Closure, ctx=Depends(auth)):
         return dict(id=cid)
 
     return write(ctx, cid, body, ["reviewer"], finish)
+
+
+class Reconciliation(Edit):
+    reason: str = Field(min_length=5, max_length=500, pattern=r"\S")
+
+
+@api.post("/cases/{cid}/actions/{key}/reconciliation", status_code=202)
+def reconcile_action(cid: str, key: str, body: Reconciliation, ctx=Depends(auth)):
+    def queue(c, row, reviewer):
+        data = row["data"]
+        action = next((x for x in data["actions"] if x["id"] == key), None)
+        if (
+            not action
+            or action["status"] not in ("unknown", "exception")
+            or action.get("recovery_pending")
+            or not action.get("manual_review")
+            or action["payload"]["snapshot"] != data.get("snapshot")
+        ):
+            raise HTTPException(409, "No operation awaiting manual reconciliation")
+        action["status"] = "unknown"
+        action["recovery_pending"] = True
+        row["status"] = "Reconciling"
+        data["owner"] = "worker"
+        job = enqueue(c, row, "verify", action=key, attempt=0, recovery=True)
+        save(
+            c,
+            row,
+            reviewer,
+            "Independent read-back requested",
+            action=key,
+            job=job,
+            reason=body.reason.strip(),
+        )
+        return dict(id=cid, job=job)
+
+    return write(ctx, cid, body, ["reviewer"], queue)

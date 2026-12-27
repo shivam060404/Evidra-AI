@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     )
     access_mode: Literal["demo", "private"] = "demo"
     live_pages_per_day: int = Field(default=30, ge=0, le=10000)
+    live_requests_per_day: int | None = Field(default=None, ge=0, le=100000)
+    shared_http_limits: bool = False
     demo: bool = True
     mode: Literal["replay", "live"] = "replay"
     connector: Literal["sandbox"] = "sandbox"
@@ -40,6 +42,20 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Remote deployments require private access and an HTTPS origin"
             )
+        if (
+            origin.hostname not in ("localhost", "127.0.0.1")
+            and self.mode == "live"
+            and (
+                self.live_requests_per_day is None
+                or not self.database_url.startswith("postgresql")
+            )
+        ):
+            raise ValueError("Hosted live mode requires PostgreSQL and a request limit")
+        if origin.hostname not in ("localhost", "127.0.0.1") and (
+            not self.shared_http_limits
+            or not self.database_url.startswith("postgresql")
+        ):
+            raise ValueError("Remote workspaces require shared PostgreSQL HTTP limits")
         if not self.demo:
             raise ValueError("Only demo deployments supported")
         if self.mode == "live" and not self.sarvam_key.get_secret_value().strip():

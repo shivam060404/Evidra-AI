@@ -12,3 +12,15 @@ def test_scope(client):
     assert x.get("cases").json() == []
     x.headers["x-role"] = "reviewer"
     assert post(x, "cases").status_code == 403
+
+
+def test_demo_reset_revokes_prior_cookie(client):
+    case = post(client, "cases", variant="clean").json()
+    old = client.cookies["fs"]
+    response = post(client, "session?reset=true")
+    assert response.status_code == 200 and client.cookies["fs"] != old
+    assert client.get("cases/" + case["id"]).status_code == 404
+    assert (
+        client.get("cases/" + case["id"], headers={"Cookie": "fs=" + old}).status_code
+        == 401
+    )

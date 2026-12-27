@@ -10,6 +10,10 @@ export type Field = {
 };
 export type Doc = {
   id: string;
+  version?: number;
+  retryable?: boolean;
+  error?: string;
+  supersedes?: string;
   status: string;
   fields?: Record<string, Field>;
   mode?: "live" | "replay";
@@ -30,6 +34,8 @@ export type Action = {
     snapshot: string;
   };
   decision?: { reason: string };
+  manual_review?: boolean;
+  recovery_pending?: boolean;
   verification?: {
     ok: boolean;
     total: string;
@@ -50,11 +56,14 @@ export type Detail = Pick<Summary, "id" | "version" | "status"> & {
     loan: string;
     owner: string;
     docs: Record<string, Doc>;
+    document_history?: Record<string, Doc>;
+    replacement_notice?: string;
     actions: Action[];
     available_actions?: string[];
     snapshot?: string;
     run: string;
     question?: string;
+    question_id?: string;
     explanation?: Record<string, string>;
     busy?: string;
     failed_investigation?: string;

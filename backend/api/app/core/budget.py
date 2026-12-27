@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from .db import budgets
+from .db import budgets, engine, provider_requests
 from .settings import cfg
 
 
@@ -29,3 +29,30 @@ def reserve(c, pages):
         raise HTTPException(
             429, "Daily live extraction limit reached. Resets at 00:00 UTC."
         )
+
+
+class ProviderBudgetExhausted(RuntimeError):
+    pass
+
+
+def reserve_provider_request():
+    """Commit one admission before network I/O, including failed attempts."""
+    limit = cfg.live_requests_per_day
+    if limit is None:
+        return
+    day = datetime.now(timezone.utc).date().isoformat()
+    with engine.begin() as c:
+        insert = pg_insert if c.dialect.name == "postgresql" else sqlite_insert
+        counter = provider_requests
+        statement = (
+            insert(counter)
+            .values(day=day, reserved=1)
+            .on_conflict_do_update(
+                index_elements=[counter.c.day],
+                set_={"reserved": counter.c.reserved + 1},
+                where=counter.c.reserved < limit,
+            )
+            .returning(counter.c.reserved)
+        )
+        if not limit or c.scalar(statement) is None:
+            raise ProviderBudgetExhausted("Daily Sarvam request limit reached")

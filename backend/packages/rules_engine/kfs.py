@@ -58,4 +58,10 @@ def current_rules(data):
     if len(rules) != 3 or any(not rule.get("id") for rule in rules):
         return False
     when = data["docs"]["sanction"]["fields"]["date"]["value"]
-    return rules == evaluate(data["result"], when)
+    active = evaluate(data["result"], when)
+    # Existing snapshots predate digests. Their recorded version and exact
+    # clause summaries still have to match the registered source.
+    return len(active) == len(rules) and all(
+        old == {key: current[key] for key in old if key in current}
+        for old, current in zip(rules, active)
+    )

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     live_pages_per_day: int = Field(default=30, ge=0, le=10000)
     live_requests_per_day: int | None = Field(default=None, ge=0, le=100000)
     shared_http_limits: bool = False
+    require_worker_ready: bool = False
     demo: bool = True
     mode: Literal["replay", "live"] = "replay"
     connector: Literal["sandbox"] = "sandbox"
@@ -24,7 +25,7 @@ class Settings(BaseSettings):
     )
     origin: str = Field(default="http://localhost:3000", pattern=r"^https?://[\w.:-]+$")
     bucket: str = "evidra"
-    s3_endpoint: Literal["", "http://store:9000"] = ""
+    s3_endpoint: Literal["", "http://store:9000", "https://t3.storageapi.dev"] = ""
     s3_user: str = ""
     s3_password: SecretStr = SecretStr("")
     sarvam_key: SecretStr = Field(
@@ -60,6 +61,8 @@ class Settings(BaseSettings):
             raise ValueError("Only demo deployments supported")
         if self.mode == "live" and not self.sarvam_key.get_secret_value().strip():
             raise ValueError("Missing Sarvam key")
+        if origin.hostname not in ("localhost", "127.0.0.1") and not self.s3_endpoint:
+            raise ValueError("Remote workspaces require persistent object storage")
         if self.s3_endpoint and not (
             self.s3_user and self.s3_password.get_secret_value()
         ):

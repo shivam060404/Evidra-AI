@@ -23,6 +23,10 @@ Open [http://localhost:3000](http://localhost:3000). Compose starts PostgreSQL, 
 
 To stop the stack while retaining its data, run `docker compose stop`.
 
+## Railway deployment
+
+The Railway deployment uses a public HTTPS Next.js frontend, a private backend service with separate FastAPI and worker processes, PostgreSQL, and a private evidence bucket. Public URL and hosted verification are pending. [Deployment runbook](docs/RAILWAY.md)
+
 ## Demo walkthrough
 
 1. **Open the dispute.** As Analyst, select **Disputed charges** and wait for all six documents to load. Select **Run investigation**.

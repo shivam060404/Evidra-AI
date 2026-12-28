@@ -1,7 +1,8 @@
 import json
 import logging
+import signal
 import time
-from pathlib import Path
+from threading import Event
 
 import httpx
 
@@ -10,6 +11,7 @@ from backend.api.app.core.db import bind, cases, engine, jobs, org, save, select
 from backend.api.app.core.settings import cfg
 from backend.packages.ai_gateway.sarvam.errors import explain
 
+from .health import PULSE
 from .tasks.execute import execute
 from .tasks.extract import Pending, ProviderExtractionFailed, extract
 from .tasks.investigate import commit, run
@@ -241,7 +243,11 @@ def tick():
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    while True:
-        Path(".data/pulse").touch()
-        if not tick():
-            time.sleep(1)
+    stopped = Event()
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(signum, lambda *_: stopped.set())
+    while not stopped.is_set():
+        worked = tick()
+        PULSE.touch()
+        if not worked:
+            stopped.wait(1)

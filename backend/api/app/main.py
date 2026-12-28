@@ -1,7 +1,9 @@
 import logging
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
+
+from backend.worker.health import worker_ready
 
 from .approvals import routes as approvals  # noqa: F401
 from .audit import routes as audit  # noqa: F401
@@ -45,6 +47,8 @@ async def guard(req: Request, call_next):
 
 @app.get("/health")
 def health():
+    if cfg.require_worker_ready and not worker_ready():
+        raise HTTPException(503, "Worker unavailable")
     with engine.connect() as c:
         c.execute(select(org.c.id).limit(1))
     return {"mode": cfg.mode}

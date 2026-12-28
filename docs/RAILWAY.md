@@ -13,7 +13,7 @@ Confirm the selected workspace reports the Free plan before provisioning. Free s
 | Service | Source and command | Networking and readiness |
 | --- | --- | --- |
 | `web` | Repository root directory `/frontend`. Use its existing Dockerfile and default start command. Set `API_INTERNAL=http://api.railway.internal:8000` before building and `PORT=3000`. Use the actual internal API hostname if it differs. | Generate the only public Railway HTTPS domain. Configure `/` as the deployment health check. |
-| `api` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. Start with `python -m infrastructure.docker.supervise`. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
+| `api` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. The root Dockerfile points to the same file for automatic detection. Start with `python -m infrastructure.docker.supervise` or use the image default. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
 | `db` | Railway PostgreSQL with a persistent data volume. Use PostgreSQL 16 to match the exercised Compose stack. | Use the internal connection and remove any public TCP proxy. Enable backups under the approved budget. |
 | Evidence bucket | Railway private bucket. Add bucket credentials to the API and worker and map the values into the application variables below. | Require signed S3 requests. Verify downloaded test objects match uploaded bytes. |
 

@@ -49,6 +49,7 @@ services:
       db: { condition: service_healthy }
   api:
     <<: *backend
+    command: ["uvicorn", "backend.api.app.main:app", "--host", "0.0.0.0", "--no-access-log"]
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')" ]
       interval: 5s

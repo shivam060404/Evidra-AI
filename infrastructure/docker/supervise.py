@@ -11,12 +11,20 @@ from backend.worker.health import MAX_HEARTBEAT_AGE, PULSE, worker_ready
 
 
 def supervise():
+    api_env = os.environ.copy()
+    required = ("DATABASE_URL", "WORKER_DATABASE_URL")
+    missing = [name for name in required if not api_env.get(name, "").strip()]
+    if missing:
+        print(
+            f"Missing required backend variables: {', '.join(missing)}", file=sys.stderr
+        )
+        return 1
+
     stopped = Event()
     for signum in (signal.SIGTERM, signal.SIGINT):
         signal.signal(signum, lambda *_: stopped.set())
 
     PULSE.unlink(missing_ok=True)
-    api_env = os.environ.copy()
     worker_url = api_env.pop("WORKER_DATABASE_URL")
     api_env["REQUIRE_WORKER_READY"] = "true"
     worker_env = {**api_env, "DATABASE_URL": worker_url}

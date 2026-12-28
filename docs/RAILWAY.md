@@ -13,7 +13,7 @@ Confirm the selected workspace reports the Free plan before provisioning. Free s
 | Service | Source and command | Networking and readiness |
 | --- | --- | --- |
 | `web` | Repository root directory `/frontend`. Use its existing Dockerfile and default start command. Set `API_INTERNAL=http://api.railway.internal:8000` before building and `PORT=3000`. Use the actual internal API hostname if it differs. | Generate the only public Railway HTTPS domain. Configure `/` as the deployment health check. |
-| `api` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. The root Dockerfile points to the same file for automatic detection. Start with `python -m infrastructure.docker.supervise` or use the image default. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
+| `api` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. The regular root Dockerfile also supports automatic detection. CI checks that both files match. Start with `python -m infrastructure.docker.supervise` or use the image default. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
 | `db` | Railway PostgreSQL with a persistent data volume. Use PostgreSQL 16 to match the exercised Compose stack. | Use the internal connection and remove any public TCP proxy. Enable backups under the approved budget. |
 | Evidence bucket | Railway private bucket. Add bucket credentials to the API and worker and map the values into the application variables below. | Require signed S3 requests. Verify downloaded test objects match uploaded bytes. |
 
@@ -22,6 +22,9 @@ Verify memory and CPU headroom under the smoke workload before handing over. The
 [Private networking](https://docs.railway.com/networking/private-networking) · [Dockerfile configuration](https://docs.railway.com/builds/dockerfiles) · [Railway storage](https://docs.railway.com/storage-buckets)
 
 ## Secrets and migrations
+
+If the backend build log shows Railpack, check that the deployed revision has the regular root Dockerfile and that the backend service source root is `/`. Set `RAILWAY_DOCKERFILE_PATH=/infrastructure/docker/api.Dockerfile` in the backend service variables if selecting the file explicitly. Confirm the next build reports Dockerfile detection. The frontend keeps its own source root at `/frontend`.
+
 
 Set the combined backend variables in Railway. Use a newly generated, URL-safe password per database role. Set `DATABASE_URL` on API to `postgresql+psycopg://appuser:<app-password>@db.railway.internal:5432/<database>` and set `WORKER_DATABASE_URL` to the corresponding `workeruser` URL. The supervisor passes the worker URL to the worker process. Use the actual PostgreSQL service hostname and database name. Store connection strings, bucket credentials and the Sarvam key in Railway variables.
 

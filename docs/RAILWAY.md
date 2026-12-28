@@ -25,7 +25,6 @@ Verify memory and CPU headroom under the smoke workload before handing over. The
 
 If the backend build log shows Railpack, check that the deployed revision has the regular root Dockerfile and that the backend service source root is `/`. Set `RAILWAY_DOCKERFILE_PATH=/infrastructure/docker/api.Dockerfile` in the backend service variables if selecting the file explicitly. Confirm the next build reports Dockerfile detection. The frontend keeps its own source root at `/frontend`.
 
-
 Set the combined backend variables in Railway. Use a newly generated, URL-safe password per database role. Set `DATABASE_URL` on API to `postgresql+psycopg://appuser:<app-password>@db.railway.internal:5432/<database>` and set `WORKER_DATABASE_URL` to the corresponding `workeruser` URL. The supervisor passes the worker URL to the worker process. Use the actual PostgreSQL service hostname and database name. Store connection strings, bucket credentials and the Sarvam key in Railway variables.
 
 | Variable | Value |
@@ -38,8 +37,26 @@ Set the combined backend variables in Railway. Use a newly generated, URL-safe p
 | `SARVAM_API_KEY` | Server-side secret in the backend service when switching to live |
 | `LIVE_PAGES_PER_DAY`, `LIVE_REQUESTS_PER_DAY` | Approved daily limits for both processes. A single bundle needs six admitted pages plus provider submit, poll, result, reasoning and any speech requests. |
 
-For first deployment, use the backend service slot for a one-shot migration. Temporarily set the start command to `alembic upgrade head`, use the PostgreSQL owner URL in `DATABASE_URL`, set `MODE=replay` and a localhost `ORIGIN`, and provide `APP_PASSWORD` and `WORKER_PASSWORD`. Disable the HTTP readiness gate and set restart policy to Never for this run. Verify a successful exit, replace the owner URL with the restricted account URLs, remove the bootstrap passwords, restore the service settings in the table, and deploy the application. For later upgrades, back up PostgreSQL and drain jobs before repeating the serialized migration. Keep the owner connection out of the application deployment.
+### First startup on a fresh PostgreSQL service
 
+1. Add a private PostgreSQL service named `Postgres` in the same environment as `Evidra-AI`. Wait for it to become healthy and keep TCP public access disabled.
+2. In the backend service, enter two distinct, randomly generated alphanumeric values of 12–100 characters as `APP_PASSWORD` and `WORKER_PASSWORD`. Set the variables below for the migration deployment. The PostgreSQL variable references assume the service name is exactly `Postgres`.
+
+   ```dotenv
+   DATABASE_URL=postgresql+psycopg://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+   MODE=replay
+   ORIGIN=http://localhost:3000
+   ```
+
+3. Temporarily set the backend start command to `alembic upgrade head`, remove the health check, and set restart policy to Never. Deploy and wait for the migration to exit successfully. This deployment creates the restricted roles and their grants. A failed migration must be resolved before starting the app.
+4. Replace the owner URL with the following two runtime URLs. Keep the role password variables as private service variables if using these references. Set the remaining hosted variables from the table, restore the start command `python -m infrastructure.docker.supervise`, restore `/health` and On Failure, and deploy. The supervisor verifies both role connections before starting the API or worker.
+
+   ```dotenv
+   DATABASE_URL=postgresql+psycopg://appuser:${{APP_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+   WORKER_DATABASE_URL=postgresql+psycopg://workeruser:${{WORKER_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+   ```
+
+For upgrades, back up PostgreSQL, drain jobs, and run the migration once with the owner connection before starting the matching app revision. Remove the owner URL from runtime configuration.
 
 ## Release verification
 

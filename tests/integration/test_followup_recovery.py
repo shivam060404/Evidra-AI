@@ -44,10 +44,16 @@ def test_multiple_issues_same_run(client, tmp_path, monkeypatch):
     assert second["status"] == "AwaitingEvidence"
     assert second["data"]["question"] == "terms"
     assert second["data"]["question_id"] != first["data"]["question_id"]
-    after = answer(client, path, second)
+    third = answer(client, path, second)
+    assert third["data"]["question"] == "receipt"
+    after = answer(client, path, third)
     assert after["status"] == "Review"
     assert after["data"]["run"] == first["data"]["run"]
-    assert after["data"]["clarification_counts"] == {"authorization": 1, "terms": 1}
+    assert after["data"]["clarification_counts"] == {
+        "authorization": 1,
+        "terms": 1,
+        "receipt": 1,
+    }
     assert set(after["data"]["escalation"]["findings"]) == set(
         first["data"]["result"]["findings"]
     )

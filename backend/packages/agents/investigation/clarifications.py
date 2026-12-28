@@ -6,6 +6,10 @@ TERMS = {
     "hi-IN": "क्या आपके पास ब्याज दर, ऋण अवधि या किस्तों की संख्या दिखाने वाला नवीनतम समझौता या भुगतान कार्यक्रम है?",
     "en-IN": "Do you have the latest agreement or repayment schedule showing the rate, term or number of installments?",
 }
+RECEIPT = {
+    "hi-IN": "क्या आपके पास खाते में जमा हुई मूल रकम दिखाने वाली बैंक रसीद या स्टेटमेंट है?",
+    "en-IN": "Do you have a bank receipt or statement showing the original credit?",
+}
 REVIEWER = {
     "hi-IN": "समीक्षक को अतिरिक्त जानकारी चाहिए। आपके पास कौन सा ऋण दस्तावेज़ या रसीद उपलब्ध है?",
     "en-IN": "The reviewer needs more evidence. Which loan document or receipt can you provide?",
@@ -29,3 +33,15 @@ def current_replies(data):
         and message.get("question") == data["question"]
         and message.get("question_id") == data.get("question_id")
     ]
+
+
+def next_followup(data, findings, completed):
+    """Prioritize a distinct source request and avoid repeating answered questions."""
+    counts = data.get("clarification_counts", {})
+    if completed not in {"authorization", "terms"} or data.get("asked", 0) >= 3:
+        return None
+    if set(findings) & {"rate", "months", "schedule"} and not counts.get("terms"):
+        return "terms", TERMS
+    if "residual" in findings and not counts.get("receipt"):
+        return "receipt", RECEIPT
+    return None

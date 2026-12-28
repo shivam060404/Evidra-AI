@@ -62,7 +62,9 @@ def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwa
     return response.json()
 
 
-def submit(pdf, keys, *, operation):
+def submit(pdf, keys, *, operation, source_format="pdf"):
+    from backend.packages.ai_gateway.schemas.intake import MEDIA_TYPES
+
     schema = dict(
         type="object",
         properties={
@@ -75,7 +77,7 @@ def submit(pdf, keys, *, operation):
     job = call(
         "/doc-ai/v1/job/extract",
         idempotency_key=operation,
-        files={"file": ("source.pdf", pdf, "application/pdf")},
+        files={"file": (f"source.{source_format}", pdf, MEDIA_TYPES[source_format])},
         data={"schema": json.dumps(schema), "language": "en-IN"},
     )
     ref = job["job_id"]

@@ -1,6 +1,6 @@
 # Evidra AI
 
-Evidra AI is an evidence-linked investigation workspace for synthetic MSME term loans. Analysts compare loan documents with the amount credited, borrowers respond to evidence requests in Hindi or English, and reviewers authorize simulated operations whose outcomes are checked against an independent ledger read.
+Evidra AI is an evidence-linked investigation workspace for synthetic MSME term loans. Analysts compare loan documents with the amount credited, borrowers respond to evidence requests in Hindi or English, and reviewers authorize simulated operations whose outcomes are checked against an independent ledger read. It is designed to streamline the process of resolving discrepancies in loan disbursements.
 
 Built for the Sarvam AI Year-End Hackathon 2026. The application uses bundled synthetic records and a sandbox ledger. Regulatory checks surface questions for review. Public deployment and real-data pilots have separate release gates.
 

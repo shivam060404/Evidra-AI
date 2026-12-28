@@ -122,6 +122,10 @@ def read_source(pdf, kind):
     if len(pages) != 1:
         raise ValueError()
     lines = pages[0].extract_text().splitlines()
+    return read_lines(lines, kind)
+
+
+def read_lines(lines, kind):
     if titles[kind] not in lines:
         return None
     model = models[kind]
@@ -138,9 +142,14 @@ def read_source(pdf, kind):
     return raw, lines
 
 
-def parse(pdf, kind, loan, docid, actor, *, provider=None):
+def parse(pdf, kind, loan, docid, actor, *, provider=None, source_format="pdf"):
     started = time.monotonic()
-    source = read_source(pdf, kind)
+    if source_format == "pdf":
+        source = read_source(pdf, kind)
+    else:
+        from .intake import image_text
+
+        source = read_lines(image_text(pdf, source_format), kind)
     if source is None:
         return dict(status="review", fields={})
     raw, lines = source
@@ -167,7 +176,7 @@ def parse(pdf, kind, loan, docid, actor, *, provider=None):
                     or normalize(k, result) != val
                     or annotation.confidence <= 0
                     or any(
-                        s.page_num != 1 or s.filename != "source.pdf"
+                        s.page_num != 1 or s.filename != f"source.{source_format}"
                         for s in annotation.sources
                     )
                 ):

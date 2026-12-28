@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSpeech } from "../hooks/speech";
+import { download } from "../services/api";
 import { Mic, Volume2 } from "lucide-react";
 import type { Workspace } from "../hooks/workspace";
 export function Conversation({ w }: { w: Workspace }) {
@@ -26,6 +27,37 @@ function ReplyPanel({ w }: { w: Workspace }) {
     },
   );
   const recording = stage === "recording";
+  const [attachment, setAttachment] = useState<File>();
+  const [reading, setReading] = useState(false);
+  async function confirm() {
+    if (attachment && attachment.size > 1_050_000) {
+      w.fail("The attachment exceeds the size limit.");
+      return;
+    }
+    setReading(true);
+    try {
+      const encoded = attachment
+        ? btoa(
+            Array.from(new Uint8Array(await attachment.arrayBuffer()), (n) =>
+              String.fromCharCode(n),
+            ).join(""),
+          )
+        : undefined;
+      await w.send("investigations/" + d.run + "/clarifications", {
+        case: row.id,
+        text,
+        language: lang,
+        recorded: spoken,
+        speech_consent: spoken && consent,
+        confirmed: true,
+        attachment: encoded,
+      });
+    } catch {
+      w.fail("Could not read the selected attachment.");
+    } finally {
+      setReading(false);
+    }
+  }
   return (
     <section className="conversation">
       <header>
@@ -59,6 +91,26 @@ function ReplyPanel({ w }: { w: Workspace }) {
             Reported by borrower ·{" "}
             {m.recorded ? "confirmed transcript" : "typed reply"}
           </small>
+          {m.attachment_id && (
+            <button
+              className="secondary"
+              onClick={async () => {
+                try {
+                  const response = await w.request(
+                    "documents/" + m.attachment_id + "/file",
+                  );
+                  const name = response.headers
+                    .get("content-disposition")
+                    ?.match(/filename="([^"]+)"/)?.[1];
+                  await download(response, name ?? "reported-evidence");
+                } catch (error) {
+                  w.fail((error as Error).message);
+                }
+              }}
+            >
+              Download reported attachment
+            </button>
+          )}
         </div>
       ))}
       {d.question && !d.busy && w.role === "borrower" ? (
@@ -139,19 +191,22 @@ function ReplyPanel({ w }: { w: Workspace }) {
             I checked the amounts, dates and whether my reply says I gave or
             denied consent.
           </label>
+          <label>
+            Approved synthetic attachment (optional)
+            <input
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              disabled={busy || w.working || reading}
+              onChange={(event) => setAttachment(event.target.files?.[0])}
+            />
+          </label>
+          {d.attachment_notice && <p role="status">{d.attachment_notice}</p>}
           <button
             className="primary"
-            disabled={!ok || busy || text.trim().length < 2 || w.working}
-            onClick={() =>
-              w.send("investigations/" + d.run + "/clarifications", {
-                case: row.id,
-                text,
-                language: lang,
-                recorded: spoken,
-                speech_consent: spoken && consent,
-                confirmed: true,
-              })
+            disabled={
+              !ok || busy || reading || text.trim().length < 2 || w.working
             }
+            onClick={confirm}
           >
             Confirm reply
           </button>

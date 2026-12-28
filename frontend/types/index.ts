@@ -14,6 +14,7 @@ export type Doc = {
   retryable?: boolean;
   error?: string;
   supersedes?: string;
+  format?: "pdf" | "jpg" | "png";
   status: string;
   fields?: Record<string, Field>;
   mode?: "live" | "replay";
@@ -64,6 +65,7 @@ export type Detail = Pick<Summary, "id" | "version" | "status"> & {
     run: string;
     question?: string;
     question_id?: string;
+    attachment_notice?: string;
     explanation?: Record<string, string>;
     busy?: string;
     failed_investigation?: string;
@@ -71,7 +73,7 @@ export type Detail = Pick<Summary, "id" | "version" | "status"> & {
     change?: string;
     closure?: { reason: string };
     review_note?: string;
-    messages: { text: string; recorded?: boolean }[];
+    messages: { text: string; recorded?: boolean; attachment_id?: string }[];
     result?: {
       review: string | null;
       credit: string;

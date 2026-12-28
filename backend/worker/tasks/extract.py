@@ -1,12 +1,19 @@
 """One provider stage per lease. No SQL connection is held during external I/O."""
 
 import time
+from subprocess import SubprocessError
 from dataclasses import dataclass
 from hashlib import sha256
 
 from backend.api.app.core.settings import cfg
 from backend.packages.ai_gateway.sarvam import client
-from backend.packages.ai_gateway.schemas.documents import parse, read_source
+from backend.packages.ai_gateway.schemas.documents import (
+    models,
+    parse,
+    read_lines,
+    read_source,
+)
+from backend.packages.ai_gateway.schemas.intake import image_text
 from backend.packages.integrations.storage import store
 
 
@@ -28,17 +35,51 @@ def original(p):
 
 
 def extract(row, p):
+    source_format = p.get("format", "pdf")
+    try:
+        return extract_source(row, p, source_format)
+    except (OSError, ValueError, SubprocessError) as exc:
+        if source_format == "pdf" or isinstance(exc, ProviderExtractionFailed):
+            raise
+        return dict(
+            status="review",
+            fields={},
+            mode=cfg.mode,
+            error="Image could not be corroborated. Review the original scan.",
+        )
+
+
+def extract_source(row, p, source_format):
     kind = p["kind_name"]
     if cfg.mode == "replay":
-        return parse(original(p), kind, row["data"]["loan"], p["doc"], p["actor"])
+        return parse(
+            original(p),
+            kind,
+            row["data"]["loan"],
+            p["doc"],
+            p["actor"],
+            source_format=source_format,
+        )
     phase = p.get("phase", "submit")
     if phase == "submit":
         pdf = original(p)
-        source = read_source(pdf, kind)
+        source = (
+            read_source(pdf, kind)
+            if source_format == "pdf"
+            else read_lines(image_text(pdf, source_format), kind)
+        )
         if source is None:
             return dict(status="review", fields={}, mode="live")
         started = time.time()
-        ref = client.submit(pdf, source[0].keys(), operation=p["doc"])
+        if source_format == "pdf":
+            ref = client.submit(pdf, source[0].keys(), operation=p["doc"])
+        else:
+            ref = client.submit(
+                pdf,
+                models[kind].model_fields.keys(),
+                operation=p["doc"],
+                source_format=source_format,
+            )
         return Pending(
             dict(p, phase="poll", ref=ref, started=started, polls=0, errors=0), 2
         )
@@ -60,6 +101,7 @@ def extract(row, p):
         row["data"]["loan"],
         p["doc"],
         p["actor"],
+        source_format=source_format,
         provider=lambda *_args, **_kwargs: client.results(p["ref"]),
     )
     result["elapsed_ms"] = max(0, round((time.time() - p["started"]) * 1000))

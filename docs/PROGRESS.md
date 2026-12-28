@@ -84,3 +84,7 @@ The replacement key passed live 105B access. Both unseen bundles completed with 
 ## Phases 0–8 follow-up implementation
 
 Added controlled synthetic replacement and source history, rule integrity checks, same-run follow-up questions, reviewer-triggered evidence requests, independent read-back recovery, terminal extraction handling, shared POST ceilings and demo cookie revocation. The live run processed six original pages and one replacement with Sarvam, plus Hindi and English playback. See the release audit for measured tests and open acceptance criteria.
+
+## Image OCR and borrower attachments
+
+Added catalog-gated JPEG and PNG replacement, an independent OCR cross-check, case-scoped reported attachments and a separate credit-receipt question. The backend passed 87 tests. Separate live PNG and JPEG probes matched all 12 fields. See the release audit for the browser checks and open acceptance items.

@@ -7,7 +7,7 @@ from backend.packages.financial_engine.reconcile import reconcile
 from backend.packages.rules_engine.kfs import evaluate
 from backend.packages.rules_engine.policy import authorize
 
-from ..investigation.clarifications import TERMS, current_replies, open_question
+from ..investigation.clarifications import current_replies, next_followup, open_question
 from ..investigation.hypotheses import suggest
 from .checkpoints import persist, restore
 
@@ -100,20 +100,16 @@ def investigate(row, resume=False):
                 or reconcile(d["docs"], d["loan"]) != d["result"]
             ):
                 raise ValueError("Stale evidence or missing confirmed reply")
-            issues = sorted(set(s["findings"]) & {"rate", "months", "schedule"})
-            if (
-                s["question"] == "authorization"
-                and issues
-                and s["iteration"] < 8
-                and s["calls"] < 25
-                and not d.get("clarification_counts", {}).get("terms")
-            ):
-                open_question(d, "terms", TERMS)
+            followup = next_followup(d, s["findings"], s["question"])
+            if followup and s["iteration"] < 8 and s["calls"] < 25:
+                issue, explanation = followup
+                open_question(d, issue, explanation)
                 return {
-                    "next": "terms",
-                    "question": "terms",
+                    "next": issue,
+                    "question": issue,
                     "event": row["version"],
                     "iteration": s["iteration"] + 1,
+                    "calls": s["calls"] + 1,
                 }
             d["review_note"] = (
                 "Borrower evidence is reported. Verify remaining findings against source records."

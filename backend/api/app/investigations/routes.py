@@ -1,3 +1,4 @@
+from hashlib import sha256
 from typing import Literal
 
 from fastapi import Depends, HTTPException
@@ -5,7 +6,11 @@ from pydantic import Field, StrictBool, field_validator
 
 from backend.packages.agents.investigation.clarifications import current_replies
 
-from ..core.db import enqueue, jobs, save, select, uid
+from backend.packages.ai_gateway.schemas.intake import approved_bytes
+from backend.packages.integrations.storage import store
+
+from ..documents import routes as document_routes
+from ..core.db import documents, enqueue, jobs, save, select, uid
 from ..core.http import Edit, access, api, auth, write
 from ..core.settings import cfg
 
@@ -74,6 +79,7 @@ class Reply(Edit):
     confirmed: StrictBool
     recorded: StrictBool = False
     speech_consent: StrictBool = False
+    attachment: str | None = Field(default=None, min_length=1, max_length=1_400_000)
 
     @field_validator("text")
     @classmethod
@@ -99,9 +105,65 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
             or run != d.get("run")
         ):
             raise HTTPException(409)
+        attachment_id = None
+        d.pop("attachment_notice", None)
+        if body.attachment is not None:
+            folder = document_routes.replacement_catalog / d["loan"] / "attachments"
+            raw, fmt = approved_bytes(body.attachment, folder)
+            if not fmt:
+                d["attachment_notice"] = (
+                    "Select a synthetic attachment approved for this case."
+                )
+                save(
+                    c,
+                    row,
+                    a,
+                    "Borrower attachment quarantined",
+                    question=d["question"],
+                    checksum=sha256(raw).hexdigest() if raw else None,
+                )
+                return dict(id=row["id"], run=run, status="quarantined")
+            checksum = sha256(raw).hexdigest()
+            prior = c.scalar(
+                select(documents.c.id).where(
+                    documents.c.tenant == row["tenant"],
+                    documents.c.cid == row["id"],
+                    documents.c.checksum == checksum,
+                )
+            )
+            attachments = d.setdefault("borrower_attachments", {})
+            if prior:
+                if attachments.get(prior, {}).get("actor") != a:
+                    raise HTTPException(
+                        409, "Attachment is already registered as case evidence"
+                    )
+                attachment_id = prior
+            else:
+                attachment_id = uid()
+                store(attachment_id, raw)
+                attachment = dict(
+                    id=attachment_id,
+                    format=fmt,
+                    actor=a,
+                    origin="reported",
+                    status="review",
+                )
+                attachments[attachment_id] = attachment
+                c.execute(
+                    documents.insert().values(
+                        tenant=row["tenant"],
+                        cid=row["id"],
+                        id=attachment_id,
+                        kind="borrower_attachment",
+                        actor=a,
+                        checksum=checksum,
+                        data=attachment,
+                    )
+                )
         d["messages"].append(
             dict(
-                **body.model_dump(),
+                **body.model_dump(exclude={"attachment"}),
+                attachment_id=attachment_id,
                 origin="reported",
                 actor=a,
                 run=run,

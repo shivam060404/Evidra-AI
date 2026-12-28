@@ -84,6 +84,7 @@ def public(row, role):
                 "owner",
                 "run",
                 "question_id",
+                "attachment_notice",
                 "busy",
             )
         }

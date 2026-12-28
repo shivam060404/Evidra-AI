@@ -47,3 +47,5 @@ The read-only operator catalog is the intake trust boundary. Never parse or send
 A borrower message belongs to a specific run and open question ID. Automatic clarification asks at most once per supported issue, while unresolved findings go to staff review. Reviewer follow-up resumes the same case using reported evidence. Read-back recovery never enqueues a dispatch. Existing simulation faults remain deterministic.
 
 Migration 004 stores a bounded set of shared HTTP window counters. Migration 005 stores the hash of an invalidated demo session. Existing deployments apply both migrations before API startup.
+
+For scanned replacements use supported English single-frame PNG/JPEG, the operator catalog, and independent Tesseract output before trusting Sarvam fields. The worker stores no authority from a reported attachment. Keep borrower uploads scoped to their open question and confirm before attaching. The automated authorization, terms, and receipt plan uses a bounded sequence and leaves outstanding issues for staff.

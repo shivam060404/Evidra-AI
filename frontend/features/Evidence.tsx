@@ -98,7 +98,14 @@ export function Evidence({
       </header>
       {doc.error && <p role="alert">{doc.error}</p>}
       <div className="split">
-        <div className="paper">{url && <Page key={url} url={url} />}</div>
+        <div className="paper">
+          {url &&
+            (doc.format && doc.format !== "pdf" ? (
+              <img src={url} alt="Original source scan" className="w-full" />
+            ) : (
+              <Page key={url} url={url} />
+            ))}
+        </div>
         <div>
           <h3>Extracted fields</h3>
           <small>Version {doc.version ?? 1} · Page 1</small>
@@ -137,7 +144,7 @@ export function Evidence({
             </div>
           ))}
           {url && (
-            <a href={url} download={kind + ".pdf"}>
+            <a href={url} download={kind + "." + (doc.format ?? "pdf")}>
               Download original PDF
             </a>
           )}

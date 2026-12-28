@@ -1,4 +1,3 @@
-from base64 import b64decode
 from hashlib import sha256
 from pathlib import Path
 
@@ -7,6 +6,7 @@ from pydantic import Field
 from pypdf.errors import PyPdfError
 
 from backend.packages.ai_gateway.schemas.documents import read_source
+from backend.packages.ai_gateway.schemas.intake import MEDIA_TYPES, approved_bytes
 from backend.packages.integrations.storage import store
 from datasets.generate import root, titles
 
@@ -67,9 +67,12 @@ def locate(ctx, key):
         select(documents.c.cid).where(documents.c.tenant == t, documents.c.id == key)
     )
     row = access(ctx, cid)
+    data = row["data"]
+    attachment = data.get("borrower_attachments", {}).get(key)
+    if attachment and (role != "borrower" or attachment["actor"] == a):
+        return attachment
     if role == "borrower":
         raise HTTPException(403)
-    data = row["data"]
     for doc in data["docs"].values():
         if doc["id"] == key:
             return doc
@@ -85,7 +88,7 @@ def fields(key: str, ctx=Depends(auth)):
 
 @api.get("/documents/{key}/file")
 def file(key: str, ctx=Depends(auth)):
-    locate(ctx, key)
+    doc = locate(ctx, key)
     c, tenant, *_ = ctx
     checksum = c.scalar(
         select(documents.c.checksum).where(
@@ -95,7 +98,13 @@ def file(key: str, ctx=Depends(auth)):
     pdf = store(key)
     if sha256(pdf).hexdigest() != checksum:
         raise HTTPException(409, "Original document integrity check failed")
-    return Response(pdf, media_type="application/pdf")
+    media = doc.get("format", "pdf")
+    headers = (
+        {"Content-Disposition": f'attachment; filename="evidence.{media}"'}
+        if doc.get("origin") == "reported"
+        else {}
+    )
+    return Response(pdf, media_type=MEDIA_TYPES[media], headers=headers)
 
 
 @api.post("/cases/{cid}/documents/retry", status_code=202)
@@ -159,35 +168,25 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
             raise HTTPException(404, "Document type unavailable")
         if old["status"] not in {"ready", "review", "failed"}:
             raise HTTPException(409, "Wait for the current extraction")
-        pdf = b""
-        reason = "Invalid PDF encoding"
-        try:
-            pdf = b64decode(body.pdf, validate=True)
-        except ValueError:
-            pass
-        if pdf:
-            reason = "PDF is outside the operator-approved synthetic catalog"
-        if pdf and 0 < len(pdf) <= 1_050_000 and pdf.startswith(b"%PDF-"):
-            for candidate in (replacement_catalog / d["loan"] / body.kind).glob(
-                "*.pdf"
+        pdf, source_format = approved_bytes(
+            body.pdf, replacement_catalog / d["loan"] / body.kind
+        )
+        reason = "File is outside the operator-approved synthetic catalog"
+        if source_format == "pdf":
+            try:
+                source = read_source(pdf, body.kind)
+            except (PyPdfError, ValueError, TypeError):
+                source = None
+            if (
+                source
+                and source[0]["loan"] == d["loan"]
+                and source[0]["currency"] == "INR"
             ):
-                if (
-                    candidate.stat().st_size == len(pdf)
-                    and candidate.read_bytes() == pdf
-                ):
-                    try:
-                        source = read_source(pdf, body.kind)
-                    except (PyPdfError, ValueError, TypeError):
-                        source = None
-                    if (
-                        source
-                        and source[0]["loan"] == d["loan"]
-                        and source[0]["currency"] == "INR"
-                    ):
-                        reason = ""
-                    else:
-                        reason = "Unsupported source format, loan reference or currency"
-                    break
+                reason = ""
+            else:
+                reason = "Unsupported source format, loan reference or currency"
+        elif source_format:
+            reason = ""
         if reason:
             d["replacement_notice"] = reason
             # Persist metadata only. Untrusted bytes never go to storage, display or Sarvam.
@@ -226,12 +225,16 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
                 kind=body.kind,
                 actor=actor,
                 checksum=checksum,
-                data=dict(version=version, supersedes=old["id"]),
+                data=dict(version=version, supersedes=old["id"], format=source_format),
             )
         )
         d.setdefault("document_history", {})[old["id"]] = old
         d["docs"][body.kind] = dict(
-            id=key, status="queued", version=version, supersedes=old["id"]
+            id=key,
+            status="queued",
+            version=version,
+            supersedes=old["id"],
+            format=source_format,
         )
         job = enqueue(
             c,
@@ -241,6 +244,7 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
             kind_name=body.kind,
             checksum=checksum,
             actor=actor,
+            format=source_format,
         )
         d.setdefault("jobs", []).append(job)
         invalidate(row, f"{body.kind} replaced with source version {version}")

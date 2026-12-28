@@ -9,6 +9,8 @@ jobs:
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: Install independent OCR engine
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
       - run: pip install -r backend/requirements.txt ruff && ruff check . && python -m pytest -q
       - run: cd frontend && npm ci && npm run check && npx playwright install --with-deps chromium
       - run: |

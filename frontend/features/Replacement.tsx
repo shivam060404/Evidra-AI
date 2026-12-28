@@ -19,7 +19,7 @@ export function Replacement({ w, kind }: { w: Workspace; kind: string }) {
   async function submit() {
     if (!file) return;
     if (file.size > 1_050_000) {
-      w.fail("The PDF exceeds the replacement size limit.");
+      w.fail("The file exceeds the replacement size limit.");
       return;
     }
     setReading(true);
@@ -30,7 +30,7 @@ export function Replacement({ w, kind }: { w: Workspace; kind: string }) {
       );
       await w.send("cases/" + row.id + "/documents/replacement", { kind, pdf });
     } catch {
-      w.fail("Could not read the selected PDF.");
+      w.fail("Could not read the selected file.");
     } finally {
       setReading(false);
     }
@@ -40,8 +40,8 @@ export function Replacement({ w, kind }: { w: Workspace; kind: string }) {
     <details>
       <summary>Replace synthetic PDF</summary>
       <p>
-        Use a synthetic PDF approved by the workspace operator. The prior source
-        stays in case history.
+        Use a synthetic PDF, JPEG, or PNG approved by the workspace operator.
+        The prior source stays in case history.
       </p>
       {history.map((source) => (
         <button
@@ -51,7 +51,11 @@ export function Replacement({ w, kind }: { w: Workspace; kind: string }) {
             try {
               await download(
                 await w.request("documents/" + source.id + "/file"),
-                kind + "-v" + (source.version ?? 1) + ".pdf",
+                kind +
+                  "-v" +
+                  (source.version ?? 1) +
+                  "." +
+                  (source.format ?? "pdf"),
               );
             } catch (error) {
               w.fail((error as Error).message);
@@ -65,7 +69,7 @@ export function Replacement({ w, kind }: { w: Workspace; kind: string }) {
         Replacement PDF
         <input
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,image/jpeg,image/png"
           onChange={(e) => setFile(e.target.files?.[0])}
         />
       </label>

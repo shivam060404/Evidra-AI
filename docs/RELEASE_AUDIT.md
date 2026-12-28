@@ -170,3 +170,18 @@ The backend passed 87 tests. A live adapter check processed one PNG and one JPEG
 Independent compliance sign-off and signed rule artifacts require an authorized reviewer. Physical microphone transcription requires a participant to provide synthetic speech. Full accessibility conformance requires a separate audit and assistive technology checks.
 
 Chromium and WebKit passed the replay browser workflow at a 390px viewport against PostgreSQL and MinIO. Each registered a scan, displayed the OCR-backed fee and preview, ran the investigation, and confirmed a borrower attachment. Firefox failed before page load. Its macOS runtime reported a denied plugin-container sandbox extension and a graphics framebuffer failure. Firefox and full accessibility conformance remain unverified. TypeScript, Ruff, and the rebuilt production containers passed. Local evidence is retained in `.data/scan-verification/`.
+
+### Production-build workflow verification, 28 December 2026
+
+Tested revision `c521ee5` on loopback with isolated PostgreSQL, MinIO, FastAPI, worker and production Next.js services. The 87 Python tests passed in 12.07s using their temporary SQLite harness. Seven Chromium demo scenarios passed in 54.5s, including source replacement and quarantine, approval, simulated lost response, incorrect read-back, report download and narrow-screen navigation. A separate three-role private review task passed in Chromium (13.0s) and WebKit (14.5s). PostgreSQL tenant visibility, role privileges and audit protections passed for both service accounts.
+
+| Private live evaluation | Verified source fields | Extraction | Investigation | 105B tokens | Unsupported adjustment |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Generated matching terms | 34 | 8.272s | 2.057s | 944 | HTTP 409 |
+| Generated conflicting terms | 34 | 10.214s | 2.030s | 2,858 | HTTP 409 |
+
+All twelve original PDFs matched downloaded evidence byte for byte. The conflicting case identified rate, term, schedule and a ₹999.75 residual. The generated cases reused the documented evaluation designs. The machine-readable receipt with provider usage and cited findings is stored locally at `.data/workflow-audit-c521ee5/live-results.json`.
+
+A third, standard six-document dispute ran through the private live browser UI. Using synthetic audio via a virtual microphone, Hindi and English each completed Bulbul playback generation and Saaras transcription. The matching-language draft appeared in the borrower form, confirmation required explicit input and withdrawing consent cleared the draft. Round trips including five seconds of recording took 9.319s and 8.551s respectively. A separate typed borrower reply resumed the case, and reviewer approval produced verified read-back of a simulated review task. Across all three live cases the shared database recorded 66 provider request reservations. Actual billed credits were not measured.
+
+Firefox launch timed out before page load. Physical-microphone speech, public HTTPS, load, backup restoration and full accessibility certification remain unverified by this run. The pre-existing default Compose database was stopped and its worker repeatedly failed database hostname resolution. The isolated audit stacks used healthy databases and were stopped after verification.

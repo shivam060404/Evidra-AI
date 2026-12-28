@@ -8,6 +8,7 @@ import {
   RotateCcw,
   ScanSearch,
   UserRound,
+  ChevronRight,
 } from "lucide-react";
 import { useWorkspace } from "../hooks/workspace";
 import { Queue } from "../components/ui";
@@ -62,40 +63,50 @@ export default function Home() {
       <a className="skip" href="#workspace">
         Skip to workspace
       </a>
-      <div className="mast">
-        <aside>
-          <div className="brand">
-            <ScanSearch size={29} />
-            Evidra <em>AI</em>
-          </div>
-          <nav aria-label="Workspace">
+      <aside className="rail">
+        <div className="brand">
+          <ScanSearch size={29} />
+          Evidra <em>AI</em>
+        </div>
+        <nav aria-label="Workspace">
+          <button
+            aria-pressed={!inbox}
+            className={!inbox ? "selected" : ""}
+            onClick={() => {
+              if (inbox && !w.restricted) w.setRole("analyst");
+              setInbox(false);
+              w.clear();
+            }}
+          >
+            <Layers3 size={19} /> Cases
+          </button>
+          {(!w.restricted || w.role === "reviewer") && (
             <button
-              aria-pressed={!inbox}
-              className={!inbox ? "selected" : ""}
+              aria-pressed={inbox}
+              className={inbox ? "selected" : ""}
               onClick={() => {
-                if (inbox && !w.restricted) w.setRole("analyst");
-                setInbox(false);
+                setInbox(true);
                 w.clear();
+                w.setRole("reviewer");
               }}
             >
-              <Layers3 size={19} /> Cases
+              <Inbox size={19} /> Review inbox
             </button>
-            {(!w.restricted || w.role === "reviewer") && (
-              <button
-                aria-pressed={inbox}
-                className={inbox ? "selected" : ""}
-                onClick={() => {
-                  setInbox(true);
-                  w.clear();
-                  w.setRole("reviewer");
-                }}
-              >
-                <Inbox size={19} /> Review inbox
-              </button>
-            )}
-          </nav>
-        </aside>
+          )}
+        </nav>
+        <div className="rail-note">
+          <ShieldCheck size={19} />
+          <span>
+            Banking sandbox<small>Synthetic records only</small>
+          </span>
+        </div>
+      </aside>
+      <div className="content">
         <div className="top">
+          <div className="crumb">
+            Workspace <ChevronRight size={14} />
+            <b>{inbox ? "Review inbox" : w.id ? "Case file" : "Cases"}</b>
+          </div>
           <Landmark size={19} />
           {w.restricted ? (
             <strong>{w.bank}</strong>
@@ -157,8 +168,6 @@ export default function Home() {
             </>
           )}
         </div>
-      </div>
-      <div className="content">
         <main id="workspace">
           {w.error && <p role="alert">{w.error}</p>}
           {w.id ? (

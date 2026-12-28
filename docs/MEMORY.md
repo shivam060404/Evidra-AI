@@ -49,3 +49,5 @@ A borrower message belongs to a specific run and open question ID. Automatic cla
 Migration 004 stores a bounded set of shared HTTP window counters. Migration 005 stores the hash of an invalidated demo session. Existing deployments apply both migrations before API startup.
 
 For scanned replacements use supported English single-frame PNG/JPEG, the operator catalog, and independent Tesseract output before trusting Sarvam fields. The worker stores no authority from a reported attachment. Keep borrower uploads scoped to their open question and confirm before attaching. The automated authorization, terms, and receipt plan uses a bounded sequence and leaves outstanding issues for staff.
+
+The desktop console uses a persistent navigation rail and a shared content gutter for the toolbar, case library and history. On narrow screens the rail becomes a compact header. Motion respects the system reduced-motion preference.

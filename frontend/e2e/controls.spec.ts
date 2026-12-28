@@ -12,7 +12,9 @@ for (const scenario of ["Matching terms", "Unreadable credit"]) {
     await expect(button(/Propose ₹/)).toHaveCount(0);
     await expect(page.locator(".comparison button")).toHaveCount(3);
     await button("Inspect Agreement processing fee").click();
-    await expect(page.getByLabel("Source document")).toHaveValue("agreement");
+    await expect(
+      page.getByRole("combobox", { name: "Source document", exact: true }),
+    ).toHaveValue("agreement");
     await expect(page.locator("canvas")).toHaveAttribute(
       "width",
       /^[1-9][0-9]+$/,

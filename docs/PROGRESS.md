@@ -88,3 +88,5 @@ Added controlled synthetic replacement and source history, rule integrity checks
 ## Image OCR and borrower attachments
 
 Added catalog-gated JPEG and PNG replacement, an independent OCR cross-check, case-scoped reported attachments and a separate credit-receipt question. The backend passed 87 tests. Separate live PNG and JPEG probes matched all 12 fields. See the release audit for the browser checks and open acceptance items.
+
+Verified the refreshed dashboard against the local Next.js development server and replay API. Clean Chromium showed no hydration errors or horizontal overflow at 320, 390, 768, 1024 and 1440 px. TypeScript passed and 87 Python tests passed. Five of six Chromium scenarios passed on the first run. The matching-terms test had an ambiguous source-document selector. After targeting the combobox explicitly, both control scenarios passed on rerun.

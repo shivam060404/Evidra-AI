@@ -58,9 +58,14 @@ export function Queue({ w, inbox }: { w: Workspace; inbox: boolean }) {
   );
   return (
     <>
-      <header>
+      <header className="queue-heading">
         <div>
           <h1>{inbox ? "Review inbox" : "Investigations"}</h1>
+          <p>
+            {inbox
+              ? "Review findings and decide which actions to authorize."
+              : "Follow the evidence from source documents to verified outcomes."}
+          </p>
         </div>
         <small className="scope">
           <ShieldCheck size={15} /> Synthetic workspace
@@ -69,14 +74,21 @@ export function Queue({ w, inbox }: { w: Workspace; inbox: boolean }) {
       {!inbox && w.role === "analyst" && (
         <section className="library">
           <div className="hero">
-            <DocumentArt />
-            <div className="eyebrow">MSME lending</div>
-            <h2>Trace a loan disbursement</h2>
+            <div className="hero-visual" aria-hidden="true">
+              <DocumentArt />
+            </div>
+            <div className="eyebrow">MSME lending · Case library</div>
+            <h2>
+              Trace a loan
+              <br />
+              <em>disbursement.</em>
+            </h2>
             <p>
-              Choose a case below to compare six loan documents and trace where
-              the money went.
+              Choose a case to compare six financial documents, investigate
+              discrepancies and collect borrower evidence.
             </p>
           </div>
+          <h3 className="scenario-heading">Start an investigation</h3>
           <div className="cards">
             {["disputed", "clean", "ambiguous"].map((v, i) => {
               const Icon = [FileSearch, CheckCircle2, AlertCircle][i];

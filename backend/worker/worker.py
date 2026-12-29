@@ -1,10 +1,20 @@
 import json
 import logging
+import os
 import signal
 import time
 from threading import Event
 
 import httpx
+from dotenv import dotenv_values
+
+# Select the worker role before importing the module that creates the SQLAlchemy engine.
+if __name__ == "__main__":
+    worker_url = os.environ.get("WORKER_DATABASE_URL")
+    if "DATABASE_URL" not in os.environ and worker_url is None:
+        worker_url = dotenv_values(".env").get("WORKER_DATABASE_URL")
+    if worker_url:
+        os.environ["DATABASE_URL"] = worker_url
 
 from backend.api.app.core.budget import ProviderBudgetExhausted
 from backend.api.app.core.db import bind, cases, engine, jobs, org, save, select

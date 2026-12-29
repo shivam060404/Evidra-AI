@@ -25,7 +25,7 @@ To stop the stack while retaining its data, run `docker compose stop`.
 
 ## Railway deployment
 
-The Railway deployment uses a public HTTPS Next.js frontend, a private backend service with separate FastAPI and worker processes, PostgreSQL, and a private evidence bucket. Public URL and hosted verification are pending. [Deployment runbook](docs/RAILWAY.md)
+The Railway deployment uses a public HTTPS Next.js frontend, a private backend service with separate FastAPI and worker processes, PostgreSQL, and a private evidence bucket. [Open the invitation-only workspace](https://web-production-39056fcc.up.railway.app) · [Deployment runbook](docs/RAILWAY.md)
 
 ## Demo walkthrough
 
@@ -71,6 +71,7 @@ In the borrower view, choose Hindi, consent to speech processing, and select **L
 | `LIVE_REQUESTS_PER_DAY` | Shared UTC cap on actual Sarvam request attempts, including polling, speech, chat and retries. Compose defaults to 120. This counter measures requests rather than credits. |
 | `ORIGIN` | Browser origin accepted for writes. The local default is `http://localhost:3000`. |
 | `DATABASE_URL` | Native backend database connection. Compose supplies separate database URLs for migrations, API, and worker. |
+| `WORKER_DATABASE_URL` | Restricted `workeruser` connection for the same PostgreSQL database as the API. The combined supervisor needs both URLs. |
 | `BUCKET`, `S3_ENDPOINT` | Private document storage. Compose uses MinIO. An empty endpoint selects local storage for native development. |
 | `POSTGRES_PASSWORD`, `APP_PASSWORD`, `WORKER_PASSWORD`, `S3_PASSWORD` | Local service credentials managed through the root `.env`. |
 
@@ -118,7 +119,19 @@ flowchart LR
 
 ## Local development
 
-Use Python 3.12 and Node.js 22. Native development uses SQLite and files under `.data`. If Compose is running, stop it first to free port 3000.
+Use Python 3.12 and Node.js 22. If Compose is running, stop it first to free port 3000.
+
+### Existing local PostgreSQL database
+
+After migration, set `DATABASE_URL` for `appuser` and `WORKER_DATABASE_URL` for `workeruser` in the ignored root `.env`. Use `postgresql+psycopg://` with the same host, port and database for both. With the backend dependencies installed, start both processes from the repository root in a fresh shell.
+
+```sh
+.venv/bin/python -m infrastructure.docker.supervise
+```
+
+When either URL is set in the shell, the supervisor requires both there. Run the frontend in a separate terminal using the commands below. Railway uses its own private service variables.
+
+### SQLite development
 
 From the repository root, install the backend dependencies and create the local schema.
 
@@ -143,7 +156,9 @@ export ORIGIN=http://localhost:3000
 python -m backend.worker.worker
 ```
 
-In a third terminal, start the frontend. Install the pinned PDF.js assets before running the development server or a native production build.
+### Frontend
+
+In a separate terminal, start the frontend. Install the pinned PDF.js assets before running the development server or a native production build.
 
 ```sh
 cd frontend
@@ -193,6 +208,6 @@ docker compose exec -T worker env PYTHONPATH=. python tests/integration/check_po
 
 ## Release status
 
-The recorded release audit passed **72 Python tests**, **7 Chromium scenarios** against PostgreSQL and MinIO, and **102 of 102 labeled fixture field comparisons** in replay. The audit also verified service-role isolation and that six concurrent requests sharing one idempotency key created one case. [Release audit and T01–T18 results](docs/RELEASE_AUDIT.md)
+The 29 December 2026 check passed 91 Python tests. A private Chromium session exercised the deployed Railway application in replay and live modes. Live Document AI extraction processed six synthetic documents. Sarvam 105B investigated the dispute, the borrower checked Hindi and English speech drafts with synthetic audio, and a reviewer approved a simulated task. The browser verified read-back and downloaded the HTML report. [Release audit](docs/RELEASE_AUDIT.md)
 
-Earlier live tests exercised six-document extraction, Sarvam 105B inspection, Hindi speech with synthetic audio, and resumption after a worker restart. Physical microphone testing, English speech verification, private live deployment, and measured provider spend remain open. Public hosting and real financial records require separate operational, security, and regulatory review. [Live test record](docs/PROGRESS.md) · [Security boundaries](docs/SECURITY.md) · [Regulatory scope](docs/RULES.md) · [Implementation plan](Evidra_AI_Implementation_Plan.md)
+The pilot runs on time-limited Railway trial credits. Physical microphone transcription, measured provider billing and real-data use remain outside this verification. [Security boundaries](docs/SECURITY.md) · [Regulatory scope](docs/RULES.md)

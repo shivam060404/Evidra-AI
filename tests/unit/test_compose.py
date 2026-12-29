@@ -26,3 +26,22 @@ def test_railway_detects_regular_backend_dockerfile():
     configured = root / "infrastructure/docker/api.Dockerfile"
     assert default.is_file() and not default.is_symlink()
     assert default.read_bytes() == configured.read_bytes()
+
+
+def test_supervisor_uses_local_pair_without_mixing_deployment_settings(
+    tmp_path, monkeypatch
+):
+    from infrastructure.docker.supervise import runtime_environment
+
+    monkeypatch.chdir(tmp_path)
+    for key in ("DATABASE_URL", "WORKER_DATABASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+    (tmp_path / ".env").write_text(
+        "DATABASE_URL=local-api\nWORKER_DATABASE_URL=local-worker\n"
+    )
+    assert runtime_environment()["DATABASE_URL"] == "local-api"
+    assert runtime_environment()["WORKER_DATABASE_URL"] == "local-worker"
+    monkeypatch.setenv("DATABASE_URL", "deployed-api")
+    assert "WORKER_DATABASE_URL" not in runtime_environment()
+    monkeypatch.setenv("WORKER_DATABASE_URL", "deployed-worker")
+    assert runtime_environment()["WORKER_DATABASE_URL"] == "deployed-worker"

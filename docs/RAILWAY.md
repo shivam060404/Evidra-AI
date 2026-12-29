@@ -4,7 +4,7 @@ Use one Railway project and one environment for the synthetic evaluation. The pu
 
 ## Account and spend gate
 
-Confirm the selected workspace reports the Free plan before provisioning. Free supports one project with three services, one 0.5 GB persistent volume and one 10 GB bucket. Each compute service is capped at 0.5 GB RAM and 1 vCPU. Worker polling can keep the backend and database awake and consume the included usage allowance. Keep live mode in replay until the provider allowance is confirmed.
+Confirm free deployment eligibility from the billing record, including trial status, subscription status and remaining credits. The current trial ends when its credits or time expire. Free supports one project with three services, one 0.5 GB persistent volume and one 10 GB bucket. Each compute service is capped at 0.5 GB RAM and 1 vCPU. Worker polling can keep the backend and database awake and consume the included usage allowance. Use replay mode until the provider allowance is confirmed.
 
 [Railway Free and Trial](https://docs.railway.com/pricing/free-plan) · [Compute limits](https://docs.railway.com/pricing/cost-control)
 
@@ -12,9 +12,9 @@ Confirm the selected workspace reports the Free plan before provisioning. Free s
 
 | Service | Source and command | Networking and readiness |
 | --- | --- | --- |
-| `web` | Repository root directory `/frontend`. Use its existing Dockerfile and default start command. Set `API_INTERNAL=http://api.railway.internal:8000` before building and `PORT=3000`. Use the actual internal API hostname if it differs. | Generate the only public Railway HTTPS domain. Configure `/` as the deployment health check. |
-| `api` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. The regular root Dockerfile also supports automatic detection. CI checks that both files match. Start with `python -m infrastructure.docker.supervise` or use the image default. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
-| `db` | Railway PostgreSQL with a persistent data volume. Use PostgreSQL 16 to match the exercised Compose stack. | Use the internal connection and remove any public TCP proxy. Enable backups under the approved budget. |
+| `web` | Repository root directory `/frontend`. Use its existing Dockerfile and default start command. Set `API_INTERNAL=http://evidra-ai.railway.internal:8000` before building and `PORT=3000`. Use the actual internal API hostname if it differs. | Generate the only public Railway HTTPS domain. Configure `/` as the deployment health check. |
+| `Evidra-AI` | Repository root with `RAILWAY_DOCKERFILE_PATH=infrastructure/docker/api.Dockerfile`. The regular root Dockerfile also supports automatic detection. CI checks that both files match. Start with `python -m infrastructure.docker.supervise` or use the image default. | Private DNS only. Set `PORT=8000`, health check `/health`, one replica, restart policy **On Failure**, and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`. |
+| `Postgres` | Railway PostgreSQL with a persistent data volume. Use PostgreSQL 16 to match the exercised Compose stack. | Use the internal connection and remove any public TCP proxy. Enable backups under the approved budget. |
 | Evidence bucket | Railway private bucket. Add bucket credentials to the API and worker and map the values into the application variables below. | Require signed S3 requests. Verify downloaded test objects match uploaded bytes. |
 
 Verify memory and CPU headroom under the smoke workload before handing over. The API health check requires a current worker heartbeat and a database query. A child process failure or expired worker heartbeat terminates the container with a nonzero status for Railway to restart it. SIGTERM stops new claims while the current worker job gets time to finish. PostgreSQL leases allow unfinished jobs to be reclaimed after expiry. Build-time `API_INTERNAL` contains an internal hostname only. Changing it requires a frontend rebuild.
@@ -25,7 +25,7 @@ Verify memory and CPU headroom under the smoke workload before handing over. The
 
 If the backend build log shows Railpack, check that the deployed revision has the regular root Dockerfile and that the backend service source root is `/`. Set `RAILWAY_DOCKERFILE_PATH=/infrastructure/docker/api.Dockerfile` in the backend service variables if selecting the file explicitly. Confirm the next build reports Dockerfile detection. The frontend keeps its own source root at `/frontend`.
 
-Set the combined backend variables in Railway. Use a newly generated, URL-safe password per database role. Set `DATABASE_URL` on API to `postgresql+psycopg://appuser:<app-password>@db.railway.internal:5432/<database>` and set `WORKER_DATABASE_URL` to the corresponding `workeruser` URL. The supervisor passes the worker URL to the worker process. Use the actual PostgreSQL service hostname and database name. Store connection strings, bucket credentials and the Sarvam key in Railway variables.
+Set the combined backend variables in Railway. Use a newly generated, URL-safe password per database role. Set `DATABASE_URL` on API to `postgresql+psycopg://appuser:<app-password>@postgres.railway.internal:5432/<database>` and set `WORKER_DATABASE_URL` to the corresponding `workeruser` URL. The supervisor passes the worker URL to the worker process. Use the actual PostgreSQL service hostname and database name. Store connection strings, bucket credentials and the Sarvam key in Railway variables.
 
 | Variable | Value |
 | --- | --- |
@@ -57,6 +57,10 @@ Set the combined backend variables in Railway. Use a newly generated, URL-safe p
    ```
 
 For upgrades, back up PostgreSQL, drain jobs, and run the migration once with the owner connection before starting the matching app revision. Remove the owner URL from runtime configuration.
+
+## Current pilot
+
+The [public sign-in page](https://web-production-39056fcc.up.railway.app) accepts one-time invitations. Issue a fresh set on the private backend through an authorized operator session with `railway ssh -s Evidra-AI -e production` and `python -m backend.api.app.auth.provision`. Store the resulting invitation file privately and give each participant only the code for their role. Invitations expire in 30 minutes. Each signed-in browser session lasts up to eight hours. Use separate browser profiles for analyst, borrower and reviewer.
 
 ## Release verification
 

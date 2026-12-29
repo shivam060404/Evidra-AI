@@ -7,6 +7,7 @@ import sys
 import time
 from threading import Event
 
+from dotenv import dotenv_values
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 
@@ -16,7 +17,7 @@ from backend.worker.health import MAX_HEARTBEAT_AGE, PULSE, worker_ready
 def check_database(name, value, role, table):
     try:
         url = make_url(value)
-    except ArgumentError:
+    except (ArgumentError, ValueError):
         return f"{name} is not a valid database URL"
     if url.drivername != "postgresql+psycopg" or url.username != role or not url.host:
         return f"{name} must use postgresql+psycopg and the {role} role"
@@ -41,8 +42,19 @@ def check_database(name, value, role, table):
     return None
 
 
+def runtime_environment():
+    env = os.environ.copy()
+    # Never mix a deployed database with a worker URL from another environment.
+    if "DATABASE_URL" not in env and "WORKER_DATABASE_URL" not in env:
+        local = dotenv_values(".env")
+        for name in ("DATABASE_URL", "WORKER_DATABASE_URL"):
+            if local.get(name):
+                env[name] = local[name]
+    return env
+
+
 def supervise():
-    api_env = os.environ.copy()
+    api_env = runtime_environment()
     required = ("DATABASE_URL", "WORKER_DATABASE_URL")
     missing = [name for name in required if not api_env.get(name, "").strip()]
     if missing:
@@ -59,11 +71,25 @@ def supervise():
             print(problem, file=sys.stderr)
             return 1
 
+    api_url = make_url(api_env["DATABASE_URL"])
+    worker_url = make_url(api_env["WORKER_DATABASE_URL"])
+    if (api_url.host, api_url.port or 5432, api_url.database) != (
+        worker_url.host,
+        worker_url.port or 5432,
+        worker_url.database,
+    ):
+        print(
+            "The API and worker must use the same PostgreSQL database", file=sys.stderr
+        )
+        return 1
+
     stopped = Event()
     for signum in (signal.SIGTERM, signal.SIGINT):
         signal.signal(signum, lambda *_: stopped.set())
 
     PULSE.unlink(missing_ok=True)
+    for key in ("POSTGRES_PASSWORD", "APP_PASSWORD", "WORKER_PASSWORD"):
+        api_env.pop(key, None)
     worker_url = api_env.pop("WORKER_DATABASE_URL")
     api_env["REQUIRE_WORKER_READY"] = "true"
     worker_env = {**api_env, "DATABASE_URL": worker_url}

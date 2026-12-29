@@ -53,3 +53,5 @@ For scanned replacements use supported English single-frame PNG/JPEG, the operat
 The desktop console uses a persistent navigation rail and a shared content gutter for the toolbar, case library and history. On narrow screens the rail becomes a compact header. Motion respects the system reduced-motion preference.
 
 Railway's private API address is a frontend Docker build argument because Next.js writes rewrites into its production route manifest. Hosted workspaces require persistent evidence storage. Railway bucket clients use virtual-hosted addressing and an existing private bucket. Local Compose retains MinIO bucket initialization.
+
+The native supervisor reads the pair of runtime URLs from the root .env only when the shell supplies neither. Use appuser for the API and workeruser for the worker on the same database. The Railway service is named Evidra-AI. Check the customer trial and usage subscription fields when evaluating hosting costs. The workspace plan label alone did not identify this trial.

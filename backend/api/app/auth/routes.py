@@ -2,7 +2,7 @@ import secrets
 import time
 
 from fastapi import HTTPException, Request, Response
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
@@ -23,6 +23,22 @@ from .identity import identity
 
 class SignIn(Body):
     invitation: SecretStr
+
+
+class AccountSignIn(Body):
+    email: str = Field(max_length=254)
+    password: SecretStr = Field(min_length=1, max_length=128)
+
+
+def session_cookie(res, token):
+    res.set_cookie(
+        "fs",
+        token,
+        max_age=28800,
+        httponly=True,
+        samesite="strict",
+        secure=cfg.origin.startswith("https"),
+    )
 
 
 def private_session(c, token):
@@ -57,14 +73,53 @@ def login(body: SignIn, res: Response):
         result = private_session(c, token)
         if not result["role"]:
             raise HTTPException(401, "Workspace expired")
-    res.set_cookie(
-        "fs",
-        token,
-        max_age=28800,
-        httponly=True,
-        samesite="strict",
-        secure=cfg.origin.startswith("https"),
-    )
+    session_cookie(res, token)
+    return result
+
+
+@api.post("/session/login/account")
+def login_account(body: AccountSignIn, res: Response):
+    if cfg.access_mode != "private" or not cfg.pilot_account_workspace:
+        raise HTTPException(404)
+    role, _, domain = body.email.strip().lower().partition("@")
+    password = cfg.pilot_account_password_digests.get(role)
+    supplied = digest(body.password.get_secret_value())
+    expected = password.get_secret_value() if password else "0" * 64
+    if (
+        not secrets.compare_digest(supplied, expected)
+        or domain != "evidra.example"
+        or not password
+    ):
+        raise HTTPException(401, "Invalid email or password")
+
+    workspace = cfg.pilot_account_workspace
+    token = secrets.token_urlsafe(32)
+    with engine.begin() as c:
+        bind(c, workspace)
+        actor = c.scalar(
+            select(members.c.id)
+            .join(org)
+            .where(
+                members.c.tenant == workspace,
+                members.c.role == role,
+                org.c.session.is_(None),
+                org.c.expires > time.time(),
+            )
+        )
+        if actor is None:
+            raise HTTPException(401, "Invalid email or password")
+        c.execute(
+            sessions.insert().values(
+                id=uid(),
+                org_id=workspace,
+                actor=actor,
+                token_hash=digest(token),
+                state="active",
+                expires=time.time() + 28800,
+            )
+        )
+        result = private_session(c, token)
+    session_cookie(res, token)
     return result
 
 

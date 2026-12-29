@@ -17,7 +17,9 @@ windows = OrderedDict()
 def category(path):
     return (
         "session"
-        if path.endswith(("/session", "/session/login", "/session/logout"))
+        if path.endswith(
+            ("/session", "/session/login", "/session/login/account", "/session/logout")
+        )
         else "voice"
         if path.endswith("/voice")
         else "command"

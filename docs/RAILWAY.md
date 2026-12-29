@@ -60,12 +60,16 @@ For upgrades, back up PostgreSQL, drain jobs, and run the migration once with th
 
 ## Current pilot
 
-The [public sign-in page](https://web-production-39056fcc.up.railway.app) accepts one-time invitations. Issue a fresh set on the private backend through an authorized operator session with `railway ssh -s Evidra-AI -e production` and `python -m backend.api.app.auth.provision`. Store the resulting invitation file privately and give each participant only the code for their role. Invitations expire in 30 minutes. Each signed-in browser session lasts up to eight hours. Use separate browser profiles for analyst, borrower and reviewer.
+The [public sign-in page](https://web-production-39056fcc.up.railway.app) supports reusable demo accounts and one-time invitations. The demo IDs are `analyst@evidra.example`, `borrower@evidra.example` and `reviewer@evidra.example`. These IDs require no mailbox. For the current deployment, the operator's Git-ignored file is `.data/railway-demo-accounts.json`. Give each participant only the password for their assigned role. Use separate browser profiles to keep the three sessions distinct. A signed-in session lasts up to eight hours. The configured workspace must remain active.
+
+To enable the accounts, set `PILOT_ACCOUNT_WORKSPACE` to an existing private synthetic workspace ID. Set `PILOT_ACCOUNT_PASSWORD_DIGESTS` to a JSON object keyed by role with SHA-256 digests of independently generated random passwords, each with at least 32 bytes of entropy. Store the plaintext passwords in an operator-only file. To rotate a password, replace the digest and redeploy. Existing signed-in sessions expire normally or can be revoked through workspace rotation.
+
+For one-time access, provision a set on the private backend through an authorized operator session using `python -m backend.api.app.auth.provision`. Share only each participant’s code and have them choose **Use an invitation code**. Invitations expire after 30 minutes.
 
 ## Release verification
 
 1. In replay, verify HTTPS, a locked session, both database roles, and successful uploads and downloads. Check that a session from a second workspace is denied access to the first workspace's cases and documents.
-2. Switch the combined backend to live after authorizing the provider budget. Provision three invitations as described in the private pilot runbook. Keep attendance, invitation files and provider keys private.
+2. Switch the combined backend to live after authorizing the provider budget. Use the assigned demo accounts with separate browser profiles, or provision one-time invitations for an isolated pilot. Keep passwords, invitation codes and provider keys private.
 3. As analyst, open a synthetic dispute, extract six pages and verify field values and citations. Run the autonomous investigation. As borrower, play a question, record a consenting synthetic-only response in Hindi or English, inspect the draft and confirm it explicitly. As reviewer, approve the proposed sandbox action. Verify the read-back and confirm the report agrees with persisted state. Check a case with insufficient evidence remains blocked.
 4. Record the public URL, deployed revision, real provider modes, latency, request reservations, dashboard billing and any remaining failures in the release audit. The URL belongs in the README after the public smoke test passes.
 

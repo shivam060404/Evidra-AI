@@ -127,3 +127,38 @@ def test_remote_profile():
     ]:
         with pytest.raises(ValueError):
             Settings(origin=origin, access_mode=profile)
+
+
+def test_demo_accounts_reuse_credentials_with_distinct_sessions(pilot, monkeypatch):
+    from pydantic import SecretStr
+
+    from backend.api.app.auth.identity import digest
+
+    workspace, _ = pilot
+    monkeypatch.setattr(cfg, "pilot_account_workspace", workspace)
+    monkeypatch.setattr(
+        cfg,
+        "pilot_account_password_digests",
+        {
+            role: SecretStr(digest(f"test-{role}-password"))
+            for role in ("analyst", "borrower", "reviewer")
+        },
+    )
+    with TestClient(app, base_url="http://testserver/api/v1/") as x:
+        for role in ("analyst", "borrower", "reviewer"):
+            credentials = {
+                "email": f"{role}@evidra.example",
+                "password": f"test-{role}-password",
+            }
+            bad = {**credentials, "password": "incorrect"}
+            assert post(x, "session/login/account", **bad).status_code == 401
+            assert (
+                post(x, "session/login/account", **credentials).json()["role"] == role
+            )
+            first = x.cookies.get("fs")
+            assert post(x, "session/logout").status_code == 200
+            assert x.get("cases").status_code == 401
+            assert (
+                post(x, "session/login/account", **credentials).json()["role"] == role
+            )
+            assert x.cookies.get("fs") != first

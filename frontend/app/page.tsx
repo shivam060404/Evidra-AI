@@ -15,7 +15,8 @@ import { Queue } from "../components/ui";
 import { Investigation } from "../features/Investigation";
 export default function Home() {
   const w = useWorkspace(),
-    [inbox, setInbox] = useState(false);
+    [inbox, setInbox] = useState(false),
+    [invitationLogin, setInvitationLogin] = useState(false);
   if (w.locked)
     return (
       <main className="max-w-lg mx-auto">
@@ -25,36 +26,72 @@ export default function Home() {
             Evidra <em>AI</em>
           </div>
           <h2>Private workspace</h2>
-          <p>
-            Enter your one-time invitation to access your assigned cases. This
-            pilot uses synthetic loan records.
-          </p>
+          <p>Sign in to your assigned synthetic loan cases.</p>
           <form
+            key={String(invitationLogin)}
             onSubmit={(e) => {
               e.preventDefault();
               const form = e.currentTarget;
-              const invite = String(
-                new FormData(form).get("code") || "",
-              ).trim();
-              form.reset();
-              void w.login(invite);
+              const fields = new FormData(form);
+              void w.login(
+                invitationLogin
+                  ? { invitation: String(fields.get("code") || "").trim() }
+                  : {
+                      email: String(fields.get("email") || ""),
+                      password: String(fields.get("password") || ""),
+                    },
+              );
             }}
           >
-            <label>
-              Invitation code
-              <input
-                name="code"
-                required
-                type="password"
-                autoComplete="off"
-                className="text-slate-900"
-              />
-            </label>
+            {invitationLogin ? (
+              <label>
+                Invitation code
+                <input
+                  name="code"
+                  required
+                  type="password"
+                  autoComplete="off"
+                  className="text-slate-900"
+                />
+              </label>
+            ) : (
+              <>
+                <label>
+                  Email
+                  <input
+                    name="email"
+                    required
+                    type="email"
+                    autoComplete="username"
+                    className="text-slate-900"
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    name="password"
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    className="text-slate-900"
+                  />
+                </label>
+              </>
+            )}
             {w.error && <p role="alert">{w.error}</p>}
             <button className="primary" disabled={w.working}>
               Sign in
             </button>
           </form>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setInvitationLogin(!invitationLogin)}
+          >
+            {invitationLogin
+              ? "Use email and password"
+              : "Use an invitation code"}
+          </button>
         </section>
       </main>
     );

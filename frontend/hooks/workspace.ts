@@ -141,11 +141,20 @@ export function useWorkspace() {
   return {
     restricted,
     locked,
-    login: async (invitation: string) => {
+    login: async (
+      credentials: { invitation: string } | { email: string; password: string },
+    ) => {
       setWorking(true);
       try {
         applySession(
-          await (await request("session/login", { invitation })).json(),
+          await (
+            await request(
+              "invitation" in credentials
+                ? "session/login"
+                : "session/login/account",
+              credentials,
+            )
+          ).json(),
         );
       } catch (e) {
         setError((e as Error).message);

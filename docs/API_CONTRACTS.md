@@ -1,6 +1,6 @@
 # HTTP contract
 
-Use /api/v1. In demo mode POST /session creates or reuses an HTTP-only session. In private mode it returns sign-in status. POST /session/login accepts an invitation and binds the cookie to its membership. POST /session/logout revokes the cookie. Supply X-Bank and X-Role from that demo workspace. Commands require Idempotency-Key and edits include the current integer version. Replay the identical request with the same key after a transport failure. Stale edits return 409. Job registration returns 202.
+Use /api/v1. In demo mode POST /session creates or reuses an HTTP-only session. In private mode it returns sign-in status. In private mode, `POST /session/login` accepts `invitation` and binds the session to its membership. When demo accounts are enabled, `POST /session/login/account` accepts `email` and `password`, finds the role in the configured workspace and issues a fresh session. `POST /session/logout` revokes the current session. Demo mode requests use `X-Bank` and `X-Role`. Private mode derives both from the signed-in membership. Commands require Idempotency-Key and edits include the current integer version. Replay the identical request with the same key after a transport failure. Stale edits return 409. Job registration returns 202.
 
 | Path | Purpose |
 |---|---|

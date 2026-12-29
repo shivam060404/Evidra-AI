@@ -11,6 +11,7 @@ test("private pilot · three browser contexts and a verified review task", async
   async function signIn(role: string) {
     const page = await browser.newPage();
     await page.goto("/");
+    await page.getByRole("button", { name: "Use an invitation code" }).click();
     await page.getByLabel("Invitation code").fill(invites[role]);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();

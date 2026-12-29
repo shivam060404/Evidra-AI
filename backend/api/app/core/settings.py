@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     shared_http_limits: bool = False
     require_worker_ready: bool = False
     demo: bool = True
+    pilot_account_workspace: str = ""
+    pilot_account_password_digests: dict[
+        Literal["analyst", "borrower", "reviewer"], SecretStr
+    ] = Field(default_factory=dict)
     mode: Literal["replay", "live"] = "replay"
     connector: Literal["sandbox"] = "sandbox"
     database_url: str = Field(

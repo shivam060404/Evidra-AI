@@ -2,6 +2,12 @@
 
 This profile runs extraction through the web app, API and worker. The KFS command remains an optional diagnostic. No real borrower records or bank actions are supported.
 
+## Sign-in
+
+For the hosted demo, sign in with the email and password for your assigned role. The operator distributes passwords privately. Use a separate browser profile for each role. [Hosted demo sign-in](../README.md#hosted-demo-sign-in)
+
+For a one-time invitation, select **Use an invitation code**, enter the code, and select **Sign in**. The local Compose setup below provisions invitation access.
+
 ## Operator setup
 
 Use Docker Desktop with Compose and the root .env. Run `python3.12 infrastructure/docker/configure.py` to fill empty local database and storage passwords. Keep SARVAM_API_KEY server-side. For an initial rehearsal set ACCESS_MODE=private and MODE=replay in .env. For live extraction, verify dashboard credits and set these values in .env before starting services.

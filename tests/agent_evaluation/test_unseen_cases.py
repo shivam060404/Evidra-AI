@@ -23,8 +23,12 @@ def test_unseen_bundle(client, tmp_path, monkeypatch, mismatch):
     assert all(doc["status"] == "ready" for doc in data["docs"].values())
     assert data["suggestion"]["model"] == "fixture-replay"
     assert data["suggestion"]["usage"] == {}
-    assert row["status"] == "Review"
-    assert not data.get("question") and not data["actions"]
+    assert not data["actions"]
+    if mismatch and data["planner_mode"] == "active":
+        assert row["status"] == "AwaitingEvidence" and data["question"] == "terms"
+        assert set(data["affected"]) == {"rate", "months", "schedule"}
+    else:
+        assert row["status"] == "Review" and not data.get("question")
     result = data["result"]
     assert (
         result["review"] == "0.00"
@@ -32,7 +36,7 @@ def test_unseen_bundle(client, tmp_path, monkeypatch, mismatch):
     if mismatch:
         assert result["findings"] == ["rate", "months", "schedule", "residual"]
         assert result["residual"] == "999.75"
-        assert data["available_actions"] == ["review_task"]
+        assert "adjustment" not in data.get("available_actions", [])
         assert set(data["suggestion"]["hypotheses"]) >= {
             "rate amendment omitted",
             "tenure amendment omitted",

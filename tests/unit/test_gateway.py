@@ -46,12 +46,16 @@ def test_reject_unregistered_function(monkeypatch):
 def test_inspection_schema_is_scoped_to_current_evidence(monkeypatch):
     import json
 
-    context = dict(
-        options=["missing disclosure"], ids=["source.fee"], steps=["authorization"]
-    )
-    payload = dict(
-        hypotheses=context["options"], evidence=context["ids"], next="authorization"
-    )
+    context = {
+        "options": ["missing disclosure"],
+        "ids": ["source.fee"],
+        "steps": ["authorization"],
+    }
+    payload = {
+        "hypotheses": context["options"],
+        "evidence": context["ids"],
+        "next": "authorization",
+    }
 
     def send(path, **kwargs):
         request = kwargs["json"]
@@ -59,25 +63,27 @@ def test_inspection_schema_is_scoped_to_current_evidence(monkeypatch):
         assert properties["hypotheses"]["items"]["enum"] == context["options"]
         assert properties["evidence"]["items"]["enum"] == context["ids"]
         assert properties["next"]["enum"] == context["steps"]
-        assert request["tool_choice"] == dict(
-            type="function", function=dict(name="inspect")
-        )
+        assert request["tool_choice"] == {
+            "type": "function",
+            "function": {"name": "inspect"},
+        }
         assert kwargs["request_timeout"] == 60
-        return dict(
-            choices=[
-                dict(
-                    message=dict(
-                        tool_calls=[
-                            dict(
-                                function=dict(
-                                    name="inspect", arguments=json.dumps(payload)
-                                )
-                            )
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "function": {
+                                    "name": "inspect",
+                                    "arguments": json.dumps(payload),
+                                }
+                            }
                         ]
-                    )
-                )
+                    }
+                }
             ]
-        )
+        }
 
     monkeypatch.setattr(client, "call", send)
     assert client.hypothesize(context)[0] == payload
@@ -101,7 +107,7 @@ def test_daily_limit_counts_retries_and_blocks_network(client, monkeypatch):
         attempts.append(method)
         return httpx.Response(429, request=httpx.Request(method, url))
 
-    monkeypatch.setattr(gateway.httpx, "request", limited)
+    monkeypatch.setattr(gateway.pool, "request", limited)
     for route in ["/speech-to-text", "/v2/chat/completions"]:
         with pytest.raises(ProviderBudgetExhausted):
             gateway.call(route)

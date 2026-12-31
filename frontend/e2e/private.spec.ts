@@ -25,6 +25,12 @@ test("private pilot · three browser contexts and a verified review task", async
   await expect(analyst.getByText("Confirm borrower response")).toBeVisible();
   const borrower = await signIn("borrower");
   await borrower.getByRole("button", { name: /DEMO-MSME-001/ }).click();
+  if (process.env.EXPECT_NO_CATALOG === "1") {
+    await expect(borrower.getByRole("textbox")).toBeVisible();
+    await expect(
+      borrower.getByLabel(/Approved synthetic attachment/),
+    ).toHaveCount(0);
+  }
   await borrower.getByRole("textbox").fill("मैंने बीमा की सहमति नहीं दी।");
   await borrower.getByRole("checkbox").check();
   await borrower.getByRole("button", { name: "Confirm reply" }).click();

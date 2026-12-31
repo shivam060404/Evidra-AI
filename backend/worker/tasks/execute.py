@@ -1,8 +1,10 @@
 import time
+from decimal import Decimal
 
+from backend.api.app.actions.balances import paid, reserve, reserved, settle
 from backend.api.app.actions.service import fingerprint, source_valid
 from backend.api.app.core.db import approvals, enqueue, select, uid, verifications
-from backend.packages.agents.verification.readback import verify
+from backend.packages.agents.verification.readback import same_entries, verify
 from backend.packages.integrations.sandbox import Sandbox
 from backend.packages.rules_engine.policy import authorize, version
 
@@ -31,7 +33,11 @@ def execute(c, row, j):
             and approval["payload"] == p
             and approval["case"] == row["id"]
             and p["loan"] == d["loan"]
-            and source_valid(p, d)
+            and approval["expires"] == p.get("expires")
+            and p.get("proposer") == x["proposer"]
+            and p["version"] == len(d["actions"])
+            and source_valid(c, p, row, phase=j.kind)
+            and (p["kind"] != "adjustment" or j.kind == "admit" or reserved(c, row, p))
             and p["snapshot"] == d.get("snapshot")
             and p["policy"] == version
             and p["tenant"] == row["tenant"]
@@ -39,30 +45,29 @@ def execute(c, row, j):
         )
         reason = authorize("dispatch", "worker", row["status"], valid)
         if reason != "ALLOW":
+            if j.kind == "dispatch":
+                settle(c, row, p, "released")
             x["status"] = "invalidated"
             row["status"] = "Review"
             d["owner"] = "analyst"
             return reason
         if j.kind == "admit":
+            if p["kind"] == "adjustment":
+                reserve(c, row, p)
             row["status"] = "Executing"
             x["status"] = "admitted"
             enqueue(c, row, "dispatch", action=x["id"])
             return "Approved operation admitted"
         if p["kind"] == "adjustment":
             entries = bank.list_transactions()
-            # A newly investigated statement cannot silently redefine the original receipt.
-            if (
-                len(entries) != 1
-                or entries[0]["operation"] != "original:" + row["id"]
-                or entries[0]["amount"] != p["original"]
-                or entries[0]["loan"] != p["loan"]
-                or entries[0]["currency"] != p["currency"]
-            ):
+            if not same_entries(entries, p["before"]):
+                settle(c, row, p, "released")
                 x["status"] = "invalidated"
                 row["status"] = "Review"
                 d["owner"] = "reviewer"
                 return "Original receipt differs from proposal"
         if not bank.submit(p):
+            settle(c, row, p, "released")
             x["status"] = "failed"
             row["status"] = "Review"
             d["owner"] = "analyst"
@@ -82,7 +87,7 @@ def execute(c, row, j):
     if result is None and attempt < 2:
         enqueue(c, row, "verify", **dict(j.data, attempt=attempt + 1))
         return "Read pending"
-    x["verification"] = result or dict(ok=False)
+    x["verification"] = result or {"ok": False}
     c.execute(
         verifications.insert().values(
             id=uid() if j.data.get("recovery") else x["id"],
@@ -92,9 +97,14 @@ def execute(c, row, j):
         )
     )
     x["status"] = "verified" if x["verification"]["ok"] else "exception"
+    if x["status"] == "verified":
+        settle(c, row, p, "verified")
     row["status"] = (
         "Verified"
-        if x["status"] == "verified" and p["kind"] == "adjustment"
+        if x["status"] == "verified"
+        and p["kind"] == "adjustment"
+        and d["result"]["findings"] == ["fee"]
+        and paid(d) == Decimal(d["result"].get("remedy") or 0)
         else "Review"
     )
     x.pop("recovery_pending", None)

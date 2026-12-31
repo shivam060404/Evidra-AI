@@ -30,28 +30,36 @@ function ReplyPanel({ w }: { w: Workspace }) {
   const [attachment, setAttachment] = useState<File>();
   const [reading, setReading] = useState(false);
   async function confirm() {
-    if (attachment && attachment.size > 1_050_000) {
+    if (attachment && d.can_attach && attachment.size > 1_050_000) {
       w.fail("The attachment exceeds the size limit.");
       return;
     }
     setReading(true);
     try {
-      const encoded = attachment
-        ? btoa(
-            Array.from(new Uint8Array(await attachment.arrayBuffer()), (n) =>
-              String.fromCharCode(n),
-            ).join(""),
-          )
-        : undefined;
-      await w.send("investigations/" + d.run + "/clarifications", {
-        case: row.id,
-        text,
-        language: lang,
-        recorded: spoken,
-        speech_consent: spoken && consent,
-        confirmed: true,
-        attachment: encoded,
-      });
+      const encoded =
+        d.can_attach && attachment
+          ? btoa(
+              Array.from(new Uint8Array(await attachment.arrayBuffer()), (n) =>
+                String.fromCharCode(n),
+              ).join(""),
+            )
+          : undefined;
+      await w.send(
+        d.generation
+          ? "requests/" + d.question_id + "/responses"
+          : "investigations/" + d.run + "/clarifications",
+        {
+          generation: d.generation,
+          case: row.id,
+          text,
+          language: lang,
+          recorded: spoken,
+          transcript_checked: spoken && ok,
+          speech_consent: spoken && consent,
+          confirmed: true,
+          attachment: encoded,
+        },
+      );
     } catch {
       w.fail("Could not read the selected attachment.");
     } finally {
@@ -79,7 +87,7 @@ function ReplyPanel({ w }: { w: Workspace }) {
       <p>
         Use synthetic information only. Never share passwords, PINs or OTPs.
       </p>
-      {d.explanation && (
+      {d.question && d.explanation && (
         <div className="bubble" lang={lang}>
           {d.explanation[lang]}
         </div>
@@ -188,18 +196,21 @@ function ReplyPanel({ w }: { w: Workspace }) {
               disabled={busy || w.working}
               onChange={(e) => setOk(e.target.checked)}
             />{" "}
-            I checked the amounts, dates and whether my reply says I gave or
-            denied consent.
+            {lang === "hi-IN"
+              ? "मैंने रकम, तारीख, संबंधित शुल्क और सहमति या इनकार की पुष्टि की है।"
+              : "I checked the amount, date, charge and whether I gave or denied consent."}
           </label>
-          <label>
-            Approved synthetic attachment (optional)
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
-              disabled={busy || w.working || reading}
-              onChange={(event) => setAttachment(event.target.files?.[0])}
-            />
-          </label>
+          {d.can_attach && (
+            <label>
+              Approved synthetic attachment (optional)
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                disabled={busy || w.working || reading}
+                onChange={(event) => setAttachment(event.target.files?.[0])}
+              />
+            </label>
+          )}
           {d.attachment_notice && <p role="status">{d.attachment_notice}</p>}
           <button
             className="primary"

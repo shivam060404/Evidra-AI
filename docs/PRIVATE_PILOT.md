@@ -62,3 +62,19 @@ Mount a read-only operator catalog at `/app/datasets/synthetic_replacements` in 
 Shared PostgreSQL POST limits are enabled in Compose. The fixed per-minute ceilings cover session, voice and other commands across replicas. A hosted origin also requires private mode and HTTPS. Provision private reviewer and borrower accounts separately. The shared ceiling is an application safeguard. Capacity planning and per-network policies belong at the deployment gateway.
 
 Borrowers can attach an approved PDF, JPEG or PNG when confirming a clarification. Put the synthetic file under `<case loan reference>/attachments/` in the same catalog. Confirmed attachments are retained as reported evidence for assigned staff. They do not change reconciled amounts or authorize an operation.
+
+### Exercise the synthetic catalog
+
+From the project root with the local dependencies installed and Compose credentials configured, generate the fixtures and mount them read-only in the API container.
+
+```sh
+export EVIDRA_REPLACEMENT_PDF="$(python -m datasets.replacement)"
+export COMPOSE_FILE=docker-compose.yml:infrastructure/docker/replay.yml
+export MODE=replay ACCESS_MODE=demo
+docker compose up --build --wait
+(cd frontend && npm test -- replacement.spec.ts)
+```
+
+Open **Disputed charges**. The catalog includes an agreement, a second-layout KFS and a borrower statement. Select **Replace synthetic document** on an eligible source. Use **Source version** to inspect the original after replacement. Switching to a document without an approved file hides the replacement control. The borrower can attach the approved statement to a confirmed reply. Without the mount, typed replies still work.
+
+The second layout uses a version header, an exact title, one `Label = value` per line and a final `END RECORD`. The KFS includes premium disclosure, the agreement includes an amendment reference and the schedule includes payment frequency. An amendment reference or non-monthly schedule requires manual review. Set `V2_LAYOUT=false` on API and worker to disable the new parser after draining extraction jobs. Existing snapshots stay readable. Remote hosts require a read-only catalog filesystem. Local loopback fixtures may use writable test directories.

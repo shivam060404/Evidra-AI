@@ -6,7 +6,7 @@ from backend.api.app.core.db import fetch, ledger, operations, select, uid
 class Sandbox:
     def __init__(self, c, row):
         self.c = c
-        self.scope = dict(tenant=row["tenant"], cid=row["id"])
+        self.scope = {"tenant": row["tenant"], "cid": row["id"]}
         self.loan = row["data"]["loan"]
 
     def list_transactions(self):
@@ -16,7 +16,7 @@ class Sandbox:
         ]
 
     def read_loan(self):
-        return dict(loan=self.loan, entries=self.list_transactions())
+        return {"loan": self.loan, "entries": self.list_transactions()}
 
     def seed(self, amount):
         if not self.list_transactions():
@@ -47,7 +47,13 @@ class Sandbox:
             return prior
         if p["fault"] == "rejected":
             return None
-        record = dict(key=key, loan=self.loan, kind=p["kind"], id=uid(), currency="INR")
+        record = {
+            "key": key,
+            "loan": self.loan,
+            "kind": p["kind"],
+            "id": uid(),
+            "currency": "INR",
+        }
         if p["kind"] == "adjustment":
             self.c.execute(
                 ledger.insert().values(
@@ -60,6 +66,8 @@ class Sandbox:
                 )
             )
             record["amount"] = p["amount"]
+            record["allocations"] = p["allocations"]
+            record["snapshot"] = p["snapshot"]
         elif p["kind"] == "review_task":
             record["assignee"] = "reviewer"
         else:

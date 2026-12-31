@@ -77,5 +77,7 @@ def test_restart_and_lost_reply(client):
     assert x.get(p).json()["data"]["actions"][0]["status"] == "unknown"
     restart()
     row = x.get(p).json()
-    assert row["status"] == "Verified"
+    assert (
+        row["status"] == "Review" and row["data"]["actions"][0]["status"] == "verified"
+    )
     assert len(row["data"]["actions"][0]["verification"]["entries"]) == 2

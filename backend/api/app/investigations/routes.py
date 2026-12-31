@@ -1,18 +1,17 @@
 from hashlib import sha256
 from typing import Literal
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from pydantic import Field, StrictBool, field_validator
 
 from backend.packages.agents.investigation.clarifications import current_replies
-
 from backend.packages.ai_gateway.schemas.intake import approved_bytes
-from backend.packages.integrations.storage import store
 
-from ..documents import routes as document_routes
 from ..core.db import documents, enqueue, jobs, save, select, uid
 from ..core.http import Edit, access, api, auth, write
 from ..core.settings import cfg
+from ..documents import routes as document_routes
+from ..documents.staging import staged_write
 
 
 def schedule(c, row, a, resume):
@@ -37,7 +36,7 @@ def schedule(c, row, a, resume):
         "Reply confirmed" if resume else "Investigation started",
         run=d["run"],
     )
-    return dict(id=row["id"], run=d["run"])
+    return {"id": row["id"], "run": d["run"]}
 
 
 @api.post("/cases/{cid}/investigations", status_code=202)
@@ -60,9 +59,9 @@ def start(cid: str, body: Edit, ctx=Depends(auth)):
             d.pop("error", None)
             d["busy"] = enqueue(c, row, "investigate", **dict(job, errors=0))
             save(c, row, a, "Investigation retried", run=d["run"])
-            return dict(id=cid, run=d["run"])
+            return {"id": cid, "run": d["run"]}
         if d.get("busy") or d.get("snapshot"):
-            return dict(id=cid, run=d["run"])
+            return {"id": cid, "run": d["run"]}
         if len(d["docs"]) != 6 or any(
             v["status"] not in ("ready", "review") for v in d["docs"].values()
         ):
@@ -79,6 +78,7 @@ class Reply(Edit):
     confirmed: StrictBool
     recorded: StrictBool = False
     speech_consent: StrictBool = False
+    transcript_checked: StrictBool = False
     attachment: str | None = Field(default=None, min_length=1, max_length=1_400_000)
 
     @field_validator("text")
@@ -90,11 +90,29 @@ class Reply(Edit):
 
 
 @api.post("/investigations/{run}/clarifications", status_code=202)
-def reply(run: str, body: Reply, ctx=Depends(auth)):
-    def answer(c, row, a):
+def reply(run: str, body: Reply, req: Request):
+    return submit(req, body, run=run)
+
+
+class ResponseBody(Reply):
+    generation: int = Field(strict=True, ge=1)
+
+
+@api.post("/requests/{request_id}/responses", status_code=202)
+def response(request_id: str, body: ResponseBody, req: Request):
+    return submit(req, body, request_id=request_id)
+
+
+def submit(req, body, *, run=None, request_id=None):
+    def answer(c, row, a, batch):
         d = row["data"]
         if not body.confirmed or (
-            body.recorded and (not body.speech_consent or cfg.mode != "live")
+            body.recorded
+            and (
+                not body.transcript_checked
+                or not body.speech_consent
+                or cfg.mode != "live"
+            )
         ):
             raise HTTPException(422, "Confirm your reply and any speech processing")
         if (
@@ -102,7 +120,20 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
             or row["status"] != "AwaitingEvidence"
             or current_replies(d)
             or d.get("busy")
-            or run != d.get("run")
+            or (
+                run is not None
+                and (
+                    run != d.get("run")
+                    or (d.get("generation") and d.get("asked", 0) > 1)
+                )
+            )
+            or (
+                request_id is not None
+                and (
+                    request_id != d.get("question_id")
+                    or body.generation != d.get("generation")
+                )
+            )
         ):
             raise HTTPException(409)
         attachment_id = None
@@ -122,7 +153,7 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
                     question=d["question"],
                     checksum=sha256(raw).hexdigest() if raw else None,
                 )
-                return dict(id=row["id"], run=run, status="quarantined")
+                return {"id": row["id"], "run": d["run"], "status": "quarantined"}
             checksum = sha256(raw).hexdigest()
             prior = c.scalar(
                 select(documents.c.id).where(
@@ -139,15 +170,14 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
                     )
                 attachment_id = prior
             else:
-                attachment_id = uid()
-                store(attachment_id, raw)
-                attachment = dict(
-                    id=attachment_id,
-                    format=fmt,
-                    actor=a,
-                    origin="reported",
-                    status="review",
-                )
+                attachment_id = batch.prepare({"attachment": raw})["attachment"]
+                attachment = {
+                    "id": attachment_id,
+                    "format": fmt,
+                    "actor": a,
+                    "origin": "reported",
+                    "status": "review",
+                }
                 attachments[attachment_id] = attachment
                 c.execute(
                     documents.insert().values(
@@ -162,18 +192,26 @@ def reply(run: str, body: Reply, ctx=Depends(auth)):
                 )
         d["messages"].append(
             dict(
-                **body.model_dump(exclude={"attachment"}),
+                **body.model_dump(exclude={"attachment", "generation"}),
+                generation=d.get("generation"),
                 attachment_id=attachment_id,
                 origin="reported",
                 actor=a,
-                run=run,
+                run=d["run"],
                 question=d["question"],
                 question_id=d.get("question_id"),
             )
         )
+        if d.get("generation"):
+            from ..core.db import responses
+            from .records import identity
+
+            c.execute(
+                responses.insert().values(**identity(row, d), data=d["messages"][-1])
+            )
         return schedule(c, row, a, True)
 
-    return write(ctx, body.case, body, ["borrower"], answer)
+    return staged_write(req, body.case, body, ["borrower"], answer)
 
 
 @api.get("/investigations/{run}/findings")

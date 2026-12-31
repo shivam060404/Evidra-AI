@@ -28,6 +28,8 @@ export function useSpeech(
   async function request(audio = "") {
     if (!consent) throw Error("Speech consent required");
     const res = await w.request("cases/" + row.id + "/voice", {
+      request_id: row.data.question_id,
+      generation: row.data.generation,
       language,
       consent,
       audio,

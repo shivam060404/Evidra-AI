@@ -1,14 +1,17 @@
 from decimal import Decimal
 from typing import TypedDict
 
+import httpx
 from langgraph.graph import END, START, StateGraph
 
-from backend.packages.financial_engine.reconcile import reconcile
-from backend.packages.rules_engine.kfs import evaluate
+from backend.api.app.core.budget import ProviderBudgetExhausted
+from backend.api.app.core.settings import cfg
+from backend.packages.financial_engine.reconcile import previous, reconcile
 from backend.packages.rules_engine.policy import authorize
 
 from ..investigation.clarifications import current_replies, next_followup, open_question
 from ..investigation.hypotheses import suggest
+from ..investigation.planner import route
 from .checkpoints import persist, restore
 
 
@@ -26,10 +29,16 @@ class State(TypedDict, total=False):
     event: int
 
 
-def investigate(row, resume=False):
+def investigate(row, resume, evaluate):
     d = row["data"]
     config = {"configurable": {"checkpoint_ns": "", "thread_id": d["run"]}}
-    memory = restore(config, d.get("checkpoint") if resume else None)
+    scope = {
+        "tenant": row["tenant"],
+        "case": row["id"],
+        "run": d["run"],
+        "snapshot": d["snapshot"],
+    }
+    memory = restore(config, d.get("checkpoint") if resume else None, scope)
     if authorize("inspect", "worker", row["status"]) != "ALLOW":
         raise ValueError()
 
@@ -43,14 +52,30 @@ def investigate(row, resume=False):
         return {"findings": d["result"]["findings"], "calls": s["calls"] + 1}
 
     def hypotheses(s):
-        d["suggestion"] = suggest(d["result"], d["docs"])
+        d["planner_mode"] = cfg.planner_mode
+        try:
+            d["suggestion"] = suggest(d["result"], d["docs"])
+        except ProviderBudgetExhausted:
+            raise
+        except Exception as exc:
+            if isinstance(exc, httpx.TransportError):
+                raise TimeoutError("Unconfirmed model outcome") from exc
+            if (
+                isinstance(exc, httpx.HTTPStatusError)
+                and exc.response.status_code == 402
+            ):
+                raise
+            d["suggestion"] = {
+                "hypotheses": [],
+                "evidence": [],
+                "next": "review",
+                "model": "deterministic-fallback",
+                "usage": {},
+            }
         return {"options": d["suggestion"]["hypotheses"], "calls": s["calls"] + 1}
 
     def rules(s):
-        d["rules"] = evaluate(
-            d["result"],
-            d["docs"]["sanction"].get("fields", {}).get("date", {}).get("value"),
-        )
+        d["rules"] = evaluate(d)["rules"]
         return {"calls": s["calls"] + 1}
 
     def clarify(s):
@@ -59,10 +84,12 @@ def investigate(row, resume=False):
             "insurance" in s["findings"]
             # The six supported documents contain no signed authorization.
             # A conflicting policy alone cannot establish a deduction.
+            and r["review"] is not None
             and Decimal(r["premium"]) > 0
+            and d["docs"]["statement"]["fields"]["premium"]["origin"] == "extracted"
             and not d.get("asked")
-            and s["iteration"] <= 8
-            and s["calls"] < 25
+            and s["iteration"] <= cfg.planning_iterations
+            and s["calls"] < cfg.planning_calls
         )
         if ask:
             explanation = {
@@ -77,10 +104,13 @@ def investigate(row, resume=False):
                     "hi-IN": "बीमा की रकम की जाँच जारी है। क्या आपके पास बीमा की रसीद या सहमति पत्र है?",
                     "en-IN": "We are checking the insurance amount. Do you have a receipt or insurance authorization?",
                 }
-            open_question(d, "authorization", explanation)
+        question = route(d, None, ("authorization", explanation) if ask else None)
+        if question:
+            open_question(d, *question)
+        issue = question[0] if question else ""
         return {
-            "question": "authorization" if ask else "",
-            "next": "authorization" if ask else "review",
+            "question": issue,
+            "next": issue or "review",
         }
 
     def resolve(s):
@@ -97,13 +127,21 @@ def investigate(row, resume=False):
                 or len(current_replies(d)) != 1
                 or current_replies(d)[0].get("confirmed") is not True
                 or s["event"] >= row["version"]
-                or reconcile(d["docs"], d["loan"]) != d["result"]
+                or (reconcile if "checks" in d["result"] else previous)(
+                    d["docs"], d["loan"], legacy="authorization" not in d["result"]
+                )
+                != d["result"]
             ):
                 raise ValueError("Stale evidence or missing confirmed reply")
             followup = next_followup(d, s["findings"], s["question"])
-            if followup and s["iteration"] < 8 and s["calls"] < 25:
-                issue, explanation = followup
-                open_question(d, issue, explanation)
+            followup = route(d, current_replies(d)[0], followup)
+            if (
+                followup
+                and s["iteration"] < cfg.planning_iterations
+                and s["calls"] < cfg.planning_calls
+            ):
+                issue = followup[0]
+                open_question(d, *followup)
                 return {
                     "next": issue,
                     "question": issue,
@@ -116,6 +154,8 @@ def investigate(row, resume=False):
             )
         d.pop("question", None)
         d.pop("question_id", None)
+        d.pop("generation", None)
+        d.pop("affected", None)
         if s["findings"]:
             d["escalation"] = {
                 "findings": s["findings"],
@@ -156,7 +196,7 @@ def investigate(row, resume=False):
     state = graph.invoke(None if resume else initial, config)
     if not resume and not state["question"]:
         state = graph.invoke(None, config)
-    d["checkpoint"] = persist(memory, config)
+    d["checkpoint"] = persist(memory, config, scope, state["next"], d.get("busy"))
     d["next"] = state["next"]
     row["status"] = "AwaitingEvidence" if state["question"] else "Review"
     d["owner"] = "borrower" if state["question"] else "analyst"

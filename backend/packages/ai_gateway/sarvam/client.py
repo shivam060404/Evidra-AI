@@ -1,3 +1,4 @@
+import atexit
 import json
 import logging
 import time
@@ -9,6 +10,15 @@ import httpx
 
 from backend.api.app.core.budget import reserve_provider_request
 from backend.api.app.core.settings import cfg
+from backend.api.app.core.telemetry import trace_id
+
+pool = httpx.Client(
+    limits=httpx.Limits(
+        max_connections=8, max_keepalive_connections=4, keepalive_expiry=30
+    ),
+    follow_redirects=False,
+)
+atexit.register(pool.close)
 
 
 def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwargs):
@@ -28,7 +38,7 @@ def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwa
         started = monotonic()
         response = None
         try:
-            response = httpx.request(
+            response = pool.request(
                 method,
                 "https://api.sarvam.ai" + path,
                 headers=headers,
@@ -40,13 +50,16 @@ def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwa
             logging.getLogger("evidra.sarvam").info(
                 "%s",
                 json.dumps(
-                    dict(
-                        event="sarvam_request",
-                        operation=operation,
-                        attempt=attempt + 1,
-                        status=response.status_code if response is not None else None,
-                        elapsed_ms=round((monotonic() - started) * 1000),
-                    )
+                    {
+                        "event": "sarvam_request",
+                        "trace_id": trace_id.get(),
+                        "operation": operation,
+                        "attempt": attempt + 1,
+                        "status": response.status_code
+                        if response is not None
+                        else None,
+                        "elapsed_ms": round((monotonic() - started) * 1000),
+                    }
                 ),
             )
         if response.status_code != 429 and (
@@ -65,15 +78,16 @@ def call(path, method="POST", *, idempotency_key=None, request_timeout=20, **kwa
 def submit(pdf, keys, *, operation, source_format="pdf"):
     from backend.packages.ai_gateway.schemas.intake import MEDIA_TYPES
 
-    schema = dict(
-        type="object",
-        properties={
-            k: dict(
-                type="string", description=f"Exact printed {k} including punctuation"
-            )
+    schema = {
+        "type": "object",
+        "properties": {
+            k: {
+                "type": "string",
+                "description": f"Exact printed {k} including punctuation",
+            }
             for k in keys
         },
-    )
+    }
     job = call(
         "/doc-ai/v1/job/extract",
         idempotency_key=operation,
@@ -130,32 +144,32 @@ def hypothesize(context):
     if context.get("steps"):
         schema["properties"]["next"]["enum"] = context["steps"]
     schema["properties"]["evidence"]["maxItems"] = 25
-    tool = dict(
-        type="function",
-        function=dict(
-            name="inspect",
-            description="Inspect case facts supporting competing hypotheses and identify the next evidence request.",
-            parameters=schema,
-        ),
-    )
+    tool = {
+        "type": "function",
+        "function": {
+            "name": "inspect",
+            "description": "Inspect case facts supporting competing hypotheses and identify the next evidence request.",
+            "parameters": schema,
+        },
+    }
     res = call(
         "/v2/chat/completions",
         request_timeout=60,
-        json=dict(
-            model="sarvam-105b",
-            tools=[tool],
-            tool_choice={"type": "function", "function": {"name": "inspect"}},
-            reasoning_effort="low",
-            max_tokens=2048,
-            parallel_tool_calls=False,
-            messages=[
-                dict(
-                    role="system",
-                    content="Call inspect with keys hypotheses (nonempty subset of options), evidence (subset of ids), next (one of steps). Suggest explanations, never authorize actions.",
-                ),
-                dict(role="user", content=json.dumps(context)),
+        json={
+            "model": "sarvam-105b",
+            "tools": [tool],
+            "tool_choice": {"type": "function", "function": {"name": "inspect"}},
+            "reasoning_effort": "low",
+            "max_tokens": 2048,
+            "parallel_tool_calls": False,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Call inspect with keys hypotheses (nonempty subset of options), evidence (subset of ids), next (one of steps). For each selected hypothesis cite its eligible IDs only. For the authorization step select authorization needs verification and cite the premium deduction. Deductions never prove consent. Suggest explanations, never authorize actions.",
+                },
+                {"role": "user", "content": json.dumps(context)},
             ],
-        ),
+        },
     )
     calls = res["choices"][0]["message"]["tool_calls"]
     if len(calls) != 1 or calls[0]["function"]["name"] != "inspect":
@@ -168,12 +182,12 @@ def transcribe(audio, language, container="webm"):
     return call(
         "/speech-to-text",
         files={"file": ("recording." + container, audio, types[container])},
-        data=dict(model="saaras:v4", mode="transcribe", language_code=language),
+        data={"model": "saaras:v4", "mode": "transcribe", "language_code": language},
     )["transcript"]
 
 
 def speak(text, language):
     return call(
         "/text-to-speech",
-        json=dict(model="bulbul:v4-flash", text=text, language_code=language),
+        json={"model": "bulbul:v4-flash", "text": text, "language_code": language},
     )["audios"][0]

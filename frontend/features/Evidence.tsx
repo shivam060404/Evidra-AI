@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { Workspace } from "../hooks/workspace";
+import type { Doc } from "../types";
+import { download } from "../services/api";
 import { Replacement } from "./Replacement";
 import { titles, Badge } from "../components/ui";
 
@@ -51,8 +53,20 @@ export function Evidence({
   kind: string;
   select: (k: string) => void;
 }) {
-  const row = w.row!,
-    doc = row.data.docs[kind];
+  const row = w.row!;
+  const [archived, setArchived] = useState("");
+  const current = row.data.docs[kind];
+  const history: Doc[] = [];
+  let previous = current?.supersedes;
+  while (previous && !history.some((doc) => doc.id === previous)) {
+    const source: Doc | undefined = row.data.document_history?.[previous];
+    if (!source) break;
+    history.push(source);
+    previous = source.supersedes;
+  }
+
+  const doc = history.find((entry) => entry.id === archived) ?? current;
+  const active = doc === current;
   const [url, setUrl] = useState(""),
     [field, setField] = useState("fee"),
     [value, setValue] = useState(""),
@@ -94,6 +108,20 @@ export function Evidence({
             </option>
           ))}
         </select>
+        {history.length > 0 && (
+          <select
+            aria-label="Source version"
+            value={active ? "" : doc.id}
+            onChange={(e) => setArchived(e.target.value)}
+          >
+            <option value="">Version {current.version} (current)</option>
+            {history.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                Version {entry.version ?? 1}
+              </option>
+            ))}
+          </select>
+        )}
         <Badge text={doc.status} />
       </header>
       {doc.error && <p role="alert">{doc.error}</p>}
@@ -109,9 +137,42 @@ export function Evidence({
         <div>
           <h3>Extracted fields</h3>
           <small>Version {doc.version ?? 1} · Page 1</small>
-          {w.role === "analyst" && (
-            <Replacement key={doc.id} w={w} kind={kind} />
-          )}
+          <small>
+            {active ? "Current" : "Archived"} · Layout{" "}
+            {doc.format_version ?? "unconfirmed"} ·{" "}
+            {doc.local_method === "tesseract"
+              ? "Tesseract OCR"
+              : doc.local_method === "pdf_text"
+                ? "PDF text"
+                : "Extraction method unavailable"}
+          </small>
+          {history.map((source) => (
+            <button
+              className="secondary"
+              key={source.id}
+              onClick={async () => {
+                try {
+                  await download(
+                    await w.request("documents/" + source.id + "/file"),
+                    kind +
+                      "-v" +
+                      (source.version ?? 1) +
+                      "." +
+                      (source.format ?? "pdf"),
+                  );
+                } catch (error) {
+                  w.fail((error as Error).message);
+                }
+              }}
+            >
+              Download source version {source.version ?? 1}
+            </button>
+          ))}
+          {active &&
+            w.role === "analyst" &&
+            row.data.replacement_kinds?.includes(kind) && (
+              <Replacement key={doc.id} w={w} kind={kind} />
+            )}
           {doc.mode && (
             <small>
               {doc.mode === "live" ? "Sarvam Extract" : "Fixture replay"} ·{" "}
@@ -134,7 +195,12 @@ export function Evidence({
                   (f.text ?? k)
                 )}
                 <small>
-                  {f.origin} · {f.actor.slice(0, 8)}
+                  {f.origin} · {f.actor.slice(0, 8)} · Fact revision{" "}
+                  {f.fact_revision ?? 1}
+                  {f.local && <> · Local {f.local}</>}
+                  {f.provider && f.provider !== "not_requested" && (
+                    <> · Provider {f.provider}</>
+                  )}
                   {f.confidence != null && (
                     <> · {(f.confidence * 100).toFixed(1)}% confidence</>
                   )}
@@ -145,10 +211,10 @@ export function Evidence({
           ))}
           {url && (
             <a href={url} download={kind + "." + (doc.format ?? "pdf")}>
-              Download original PDF
+              Download original {(doc.format ?? "pdf").toUpperCase()}
             </a>
           )}
-          {w.role === "analyst" && !!editable.length && (
+          {active && w.role === "analyst" && !!editable.length && (
             <details>
               <summary>Correct a field</summary>
               <select

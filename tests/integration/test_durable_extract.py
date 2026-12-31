@@ -36,18 +36,22 @@ def remote(client, monkeypatch):
     def results(ref):
         assert engine.pool.checkedout() == 0
         raw = operations[ref.removeprefix("provider-")]
-        return dict(
-            result=raw,
-            annotations={
-                k: dict(
-                    confidence=0.98, sources=[dict(filename="source.pdf", page_num=1)]
-                )
+        return {
+            "result": raw,
+            "annotations": {
+                k: {
+                    "confidence": 0.98,
+                    "sources": [{"filename": "source.pdf", "page_num": 1}],
+                }
                 for k in raw
             },
-            usage=dict(
-                pages_total=1, pages_processed=1, pages_succeeded=1, pages_failed=0
-            ),
-        )
+            "usage": {
+                "pages_total": 1,
+                "pages_processed": 1,
+                "pages_succeeded": 1,
+                "pages_failed": 0,
+            },
+        }
 
     monkeypatch.setattr(gateway, "submit", submit)
     monkeypatch.setattr(gateway, "status", lambda ref: "completed")
@@ -136,9 +140,11 @@ def test_lost_submit_then_investigate(remote, client, monkeypatch):
 
     def inspect(context):
         assert engine.pool.checkedout() == 0
-        return dict(
-            hypotheses=context["options"], evidence=context["ids"], next="authorization"
-        ), {}
+        return {
+            "hypotheses": context["options"],
+            "evidence": context["ids"],
+            "next": "authorization",
+        }, {}
 
     monkeypatch.setattr(gateway, "submit", lose_response)
     monkeypatch.setattr(hypotheses, "hypothesize", inspect)

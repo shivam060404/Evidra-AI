@@ -1,8 +1,13 @@
+from typing import Literal
+
 from fastapi import Depends, HTTPException
 from pydantic import Field
 
+from ..actions.balances import paid
 from ..core.db import enqueue, save
 from ..core.http import Edit, access, api, auth, write
+from ..regulations.registry import current
+from .findings import choices, idle, record, resolved, verified
 
 
 @api.get("/actions/{key}/verification")
@@ -12,12 +17,44 @@ def verification(key: str, case: str, ctx=Depends(auth)):
         raise HTTPException(403)
     for x in d["actions"]:
         if x["id"] == key:
-            return dict(status=x["status"], readback=x.get("verification"))
+            return {"status": x["status"], "readback": x.get("verification")}
     raise HTTPException(404)
 
 
+class Disposition(Edit):
+    case: str
+    snapshot: str
+    outcome: Literal[
+        "verified_correction",
+        "supported_no_action",
+        "resolved_by_new_evidence",
+        "open_escalation",
+    ]
+    facts: list[str] = Field(min_length=1, max_length=32)
+    reason: str = Field(min_length=5, max_length=500, pattern=r"\S")
+
+
+@api.post("/findings/{finding}/dispositions")
+def disposition(finding: str, body: Disposition, ctx=Depends(auth)):
+    def decide(c, row, actor):
+        if body.snapshot != row["data"].get("snapshot"):
+            raise HTTPException(409, "Stale snapshot")
+        record(c, row, actor, finding, body.outcome, body.facts, body.reason)
+        save(
+            c,
+            row,
+            actor,
+            "Finding disposition recorded",
+            finding=finding,
+            outcome=body.outcome,
+        )
+        return {"id": row["id"]}
+
+    return write(ctx, body.case, body, ["reviewer"], decide)
+
+
 class Closure(Edit):
-    dispositions: dict[str, str]
+    dispositions: dict[str, str] = Field(default_factory=dict)
     reason: str = Field(min_length=5, max_length=500, pattern=r"\S")
 
 
@@ -27,30 +64,43 @@ def close(cid: str, body: Closure, ctx=Depends(auth)):
         d = row["data"]
         r = d.get("result")
         if (
-            not r
+            not idle(row)
+            or not r
             or r["review"] is None
-            or d.get("busy")
-            or set(body.dispositions) != set(r["findings"])
-            or any(
-                len(v.strip()) < 5 or len(v) > 500 for v in body.dispositions.values()
-            )
+            or d.get("credit_conflict")
+            or len(body.reason.strip()) < 5
+            or not current(c, row)
+            or any(a == x["proposer"] for x in d["actions"])
+            or (paid(d) and not verified(c, row))
         ):
             raise HTTPException(409, "Resolve every finding")
-        if r["findings"]:
-            if row["status"] != "Verified" or not any(
-                x["status"] == "verified"
-                and x["payload"]["snapshot"] == d["snapshot"]
-                and x["payload"]["kind"] == "adjustment"
-                for x in d["actions"]
-            ):
+        if body.dispositions:
+            # Legacy single-fee close still requires complete cited read-back.
+            if r["findings"] != ["fee"] or set(body.dispositions) != {"fee"}:
                 raise HTTPException(409, "Verification required")
-        elif row["status"] != "Review":
-            raise HTTPException(409)
-        d["closure"] = dict(**body.model_dump(), reviewer=a, snapshot=d["snapshot"])
+            record(
+                c,
+                row,
+                a,
+                "fee",
+                "verified_correction",
+                choices(d)["fee"]["facts"],
+                body.dispositions["fee"],
+            )
+        if not resolved(d):
+            raise HTTPException(409, "Verification required")
+        d["closure"] = {
+            "reason": body.reason.strip(),
+            "reviewer": a,
+            "snapshot": d["snapshot"],
+            "dispositions": {
+                k: v["reason"] for k, v in d.get("dispositions", {}).items()
+            },
+        }
         row["status"] = "Closed"
         d["owner"] = "reviewer"
         save(c, row, a, "Disposition recorded")
-        return dict(id=cid)
+        return {"id": cid}
 
     return write(ctx, cid, body, ["reviewer"], finish)
 
@@ -86,6 +136,6 @@ def reconcile_action(cid: str, key: str, body: Reconciliation, ctx=Depends(auth)
             job=job,
             reason=body.reason.strip(),
         )
-        return dict(id=cid, job=job)
+        return {"id": cid, "job": job}
 
     return write(ctx, cid, body, ["reviewer"], queue)

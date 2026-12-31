@@ -7,7 +7,9 @@ from reportlab.pdfgen.canvas import Canvas
 from datasets.generate import titles
 
 
-def write_bundle(bundle: Path, *, mismatch: bool, loan: str):
+def write_bundle(
+    bundle: Path, *, mismatch: bool, loan: str, statement_credit: str | None = None
+):
     bundle.mkdir(parents=True, exist_ok=True)
     signed = {"rate": "13.25%", "months": "30"}
     agreement = {"rate": "14.50%", "months": "27"} if mismatch else signed
@@ -20,13 +22,31 @@ def write_bundle(bundle: Path, *, mismatch: bool, loan: str):
         "sanction": dict(principal=principal, basis="Fixed", **signed),
         "kfs": dict(fee=fee, **signed),
         "agreement": dict(fee=fee, **agreement),
-        "insurance": dict(premium="0.00"),
-        "statement": dict(
-            credit=credit, fee=fee, premium="0.00", transaction="EVAL-NEW"
-        ),
-        "schedule": dict(instalments="28" if mismatch else "30"),
+        "insurance": {"premium": "0.00"},
+        "statement": {
+            "credit": statement_credit if statement_credit is not None else credit,
+            "fee": fee,
+            "premium": "0.00",
+            "transaction": "EVAL-NEW",
+        },
+        "schedule": {"instalments": "28" if mismatch else "30"},
     }
     for kind, fields in values.items():
+        if kind == "schedule":
+            from datasets.layout_v2 import write_record
+
+            write_record(
+                bundle / "schedule.pdf",
+                kind,
+                dict(
+                    currency="INR",
+                    date="2026-12-21",
+                    loan=loan,
+                    frequency="Monthly",
+                    **fields,
+                ),
+            )
+            continue
         pdf = Canvas(str(bundle / f"{kind}.pdf"))
         pdf.drawString(72, 760, "Independent synthetic evaluation")
         pdf.drawString(72, 720, titles[kind])

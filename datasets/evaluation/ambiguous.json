@@ -220,6 +220,8 @@
   "authorization": null,
   "review": null,
   "findings": [
+    "fee",
+    "insurance",
     "incomplete"
   ],
   "next": "review",

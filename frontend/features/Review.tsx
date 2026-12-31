@@ -1,18 +1,27 @@
 import { useState } from "react";
+import { FindingReview } from "./FindingReview";
 import type { Workspace } from "../hooks/workspace";
 import { Badge, money } from "../components/ui";
-export function Review({ w }: { w: Workspace }) {
+export function Review({
+  w,
+  open,
+}: {
+  w: Workspace;
+  open: (kind: string) => void;
+}) {
   const row = w.row!,
     d = row.data,
     r = d.result;
   const [reason, setReason] = useState(""),
     [fault, setFault] = useState("normal"),
-    [dispositions, setDispositions] = useState<Record<string, string>>({});
+    [amount, setAmount] = useState(d.remaining_fee ?? "");
   const path = "cases/" + row.id;
   const last = d.actions.at(-1);
-  const canClose =
-    row.status === "Verified" ||
-    (row.status === "Review" && r?.findings.length === 0);
+  const canClose = d.can_close;
+  const validAmount =
+    /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(amount) &&
+    Number(amount) > 0 &&
+    Number(amount) <= Number(d.remaining_fee);
   return (
     <section>
       <h3>Sandbox review</h3>
@@ -41,6 +50,14 @@ export function Review({ w }: { w: Workspace }) {
           <small>
             Snapshot {x.payload.snapshot} · Operation {x.payload.key}
           </small>
+          {x.payload.allocations?.fee && (
+            <p>Processing fee · {money(x.payload.allocations.fee)}</p>
+          )}
+          {x.status === "pending" && x.payload.expires && (
+            <small>
+              Expires {new Date(x.payload.expires * 1000).toISOString()}
+            </small>
+          )}
           {x.decision && <p>{x.decision.reason}</p>}
           {x.manual_review && w.role === "reviewer" && !x.recovery_pending && (
             <label>
@@ -97,16 +114,34 @@ export function Review({ w }: { w: Workspace }) {
                 )}
               </select>
             </label>
+            {d.available_actions.includes("adjustment") && (
+              <label>
+                Fee allocation (INR)
+                <input
+                  inputMode="decimal"
+                  maxLength={15}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-invalid={!validAmount}
+                />
+                <small>Remaining fee · {money(d.remaining_fee)}</small>
+              </label>
+            )}
             <div className="flex gap-2 flex-wrap">
               {d.available_actions.includes("adjustment") && (
                 <button
                   className="primary"
-                  disabled={w.working}
+                  disabled={w.working || !validAmount}
                   onClick={() =>
-                    w.send(path + "/actions", { kind: "adjustment", fault })
+                    w.send(path + "/proposals", {
+                      kind: "adjustment",
+                      fault,
+                      currency: "INR",
+                      allocations: { fee: amount },
+                    })
                   }
                 >
-                  Propose {money(r.review)} credit
+                  Propose {money(validAmount ? amount : null)} credit
                 </button>
               )}
               {d.available_actions.includes("review_task") && (
@@ -123,20 +158,9 @@ export function Review({ w }: { w: Workspace }) {
             </div>
           </>
         )}
+      <FindingReview w={w} open={open} />
       {w.role === "reviewer" && (last?.status === "pending" || canClose) && (
         <>
-          {canClose &&
-            r?.findings.map((k) => (
-              <label key={k}>
-                {k} disposition
-                <input
-                  value={dispositions[k] || ""}
-                  onChange={(e) =>
-                    setDispositions({ ...dispositions, [k]: e.target.value })
-                  }
-                />
-              </label>
-            ))}
           <textarea
             value={reason}
             aria-label="Reviewer reason"
@@ -147,16 +171,8 @@ export function Review({ w }: { w: Workspace }) {
           {canClose ? (
             <button
               className="primary"
-              disabled={
-                w.working ||
-                reason.trim().length < 5 ||
-                r?.findings.some(
-                  (k) => (dispositions[k] || "").trim().length < 5,
-                )
-              }
-              onClick={() =>
-                w.send(path + "/closure", { reason, dispositions })
-              }
+              disabled={w.working || reason.trim().length < 5}
+              onClick={() => w.send(path + "/closure", { reason })}
             >
               Record disposition and close
             </button>

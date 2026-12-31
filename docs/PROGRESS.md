@@ -100,3 +100,39 @@ The Railway Free rehearsal combines the API and worker under a single supervisor
 On 29 December 2026 the native PostgreSQL instance received a separate evidra database at revision 005. Verified the supervisor, standalone worker role, six-document replay and tenant isolation. All 91 Python tests passed. Railway deployed the private database, evidence bucket, combined backend and public Next.js sign-in. See RELEASE_AUDIT.md for the hosted replay and live results.
 
 The hosted sign-in supports reusable email and password accounts for all three synthetic demo roles. The 92 Python tests passed, including sign-out and repeat sign-in. After both Railway deployments succeeded, Chromium verified two logins per role with the same password, a fresh secure cookie each time and the assigned role on every login. One-time invitations remain available.
+
+## V2 Phase 0 · 31 December 2026
+
+Reproduced 92 tests and 177 original lint findings at 1f6b681. After the baseline changes 101 Python tests passed, including 10 agent evaluations. Ruff, TypeScript, production build, both PostgreSQL roles, seven demo Chromium workflows and one private Chromium workflow passed. The isolated stack was removed. [Audit and limitations](RELEASE_AUDIT.md#v2-phase-0) include the rollback image and hosted identity. Hosted schema inspection, current live inference and remote CI remain unverified. Phase 1 awaits approval.
+
+## V2 Phase 1 · 31 December 2026
+
+Implemented migration 006, centralized V1 command admission and the optional snapshot projection. Both switch settings passed all 109 Python tests. Eight Chromium workflows passed on the migrated stack. Verified concurrent edits, PostgreSQL role isolation, historical report preservation and a V1 rollback with post-rollback backfill. Both roles matched 16 final snapshots. [Release evidence](RELEASE_AUDIT.md#v2-phase-1). No hosted changes. Phase 2 awaits approval.
+
+## V2 Phase 2 · 31 December 2026
+
+Replaced the fee-as-authorization characterization with purpose-specific regression coverage. Implemented the versioned second layout, separate extraction validation states, catalog-aware uploads and source history. Both shadow configurations passed 128 Python tests. Eight mounted demo browser workflows and one private workflow without the mount passed. Both PostgreSQL roles matched 16 snapshots. [Audit and limitations](RELEASE_AUDIT.md#v2-phase-2). Live provider verification remains outstanding. Phase 3 awaits approval.
+
+## V2 Phase 3 · 31 December 2026
+
+Implemented dependency-specific checks, fee-only sandbox corrections, shared component aggregation and migration 007. Updated the staff dashboard, sample report and release contract. Both shadow settings passed 135 Python tests each. All nine local Chromium scenarios passed. The PostgreSQL migration preserved a seeded 006 report and both roles passed isolation checks. See [verification details](RELEASE_AUDIT.md#v2-phase-3). No provider requests or remote deployment. Phase 4 awaits approval.
+
+## V2 Phase 4 · 31 December 2026
+
+Implemented migration 008, evidence planning on initial investigation and reply, request-scoped speech and response handling, analyst decision traces and deterministic fallback. [Release audit](RELEASE_AUDIT.md#v2-phase-4) records 157 passing Python tests in each configuration and 11 Chromium workflows. The disposable PostgreSQL upgrade preserved the seeded report. No live provider requests. Phase 5 awaits approval.
+
+## V2 Phase 5 · 31 December 2026
+
+Implemented migration 009, exact fee reservations, multiple approved credits, cumulative read-back and source-backed finding decisions. Updated analyst and reviewer screens and exported the synthetic report. Both test configurations passed 167 tests. Twelve demo Chromium workflows and one private workflow passed. The isolated 008 to 009 rehearsal preserved the seeded report. See the [release audit](RELEASE_AUDIT.md#v2-phase-5). Phase 6 awaits approval.
+
+## V2 Phase 6 · 31 December 2026
+
+Migration 010, durable acceptance, checkpoint compatibility, renewable leases, billing pause, tenant scheduling and deadline escalation passed [local verification](RELEASE_AUDIT.md#v2-phase-6). Active and shadow configurations each passed 179 tests. Docker passed 12 demo and one private Chromium workflow. The first virtual-clock run advanced unrelated tenants and a reminder consumed a dispatch tick. The revised test scopes the clock and checks the unknown action before restart. The watchdog test now checks the exit code on the exception.
+
+Next is Phase 7 after approval. Measure polling, tenant discovery, connection occupancy, extraction concurrency and report storage before changing them. Keep live provider costs and hosted changes separately authorized.
+
+## V2 Phase 7 · 31 December 2026
+
+Implemented conditional polling, hidden-tab pause, detached speech and storage, recoverable staging, provider pooling, tenant attempt caps, scoped extraction recovery and migration 011. The initial suite exposed two tests coupled to the old speech dependency. Updated them to exercise the speech validator and added an HTTP race test. The tenant cap test now isolates its reservation from the global retry fixture. The report test retains the explicit replay label and verifies staff evidence stays private.
+
+[Release audit](RELEASE_AUDIT.md#v2-phase-7) records 188 passing tests per planner configuration and 15 Chromium workflows. [Measurements](V2_PHASE7_PERFORMANCE.md) cover the 1, 5 and 20 tenant runs and extraction slot experiments. Live provider costs and hosted commit-to-paint latency remain unmeasured. Phase 8 awaits approval for the analyst timeline, reviewer summaries, restricted operations view and release evaluation.

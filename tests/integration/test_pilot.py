@@ -63,18 +63,18 @@ def test_pilot_separation(pilot):
     )
     row = reviewer.get(p).json()
     x = row["data"]["actions"][0]
-    args = dict(
-        case=row["id"],
-        version=row["version"],
-        digest=x["digest"],
-        decision="approve",
-        reason="Sample review decision",
-    )
+    args = {
+        "case": row["id"],
+        "version": row["version"],
+        "digest": x["digest"],
+        "decision": "approve",
+        "reason": "Sample review decision",
+    }
     path = "approvals/" + x["id"] + "/decisions"
     assert post(analyst, path, **args).status_code == 403
     assert post(reviewer, path, **args).status_code == 200
     drain()
-    assert reviewer.get(p).json()["status"] == "Verified"
+    assert reviewer.get(p).json()["data"]["actions"][0]["status"] == "verified"
     cookie = reviewer.cookies.get("fs")
     reviewer.post("session/logout")
     reviewer.cookies.set("fs", cookie)
@@ -109,15 +109,14 @@ def test_quota(monkeypatch):
     meta.create_all(engine)
     monkeypatch.setattr(cfg, "mode", "live")
     monkeypatch.setattr(cfg, "live_pages_per_day", 6)
-    with engine.connect() as c:
-        with c.begin():
-            c.execute(budgets.delete())
-            reserve(c, 6)
-            with pytest.raises(HTTPException) as blocked:
-                reserve(c, 1)
-            assert blocked.value.status_code == 429
-            assert c.scalar(select(budgets.c.reserved)) == 6
-            c.rollback()
+    with engine.connect() as c, c.begin():
+        c.execute(budgets.delete())
+        reserve(c, 6)
+        with pytest.raises(HTTPException) as blocked:
+            reserve(c, 1)
+        assert blocked.value.status_code == 429
+        assert c.scalar(select(budgets.c.reserved)) == 6
+        c.rollback()
 
 
 def test_remote_profile():

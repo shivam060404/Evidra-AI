@@ -51,7 +51,7 @@ export function Investigation({ w }: { w: Workspace }) {
                     : row.status === "Closed"
                       ? "Investigation closed"
                       : row.status === "Verified"
-                        ? "Record both dispositions"
+                        ? "Record disposition"
                         : d.actions?.at(-1)?.status === "pending"
                           ? "Review proposal"
                           : d.question
@@ -204,11 +204,8 @@ export function Investigation({ w }: { w: Workspace }) {
                   {[
                     ["Original credit", r.credit],
                     ["Deductions", r.deductions],
-                    ["Under review", row.status === "Closed" ? "0" : r.review],
-                    [
-                      "Verified credit adjustment",
-                      adjustment?.payload.amount || "0",
-                    ],
+                    ["Flagged at intake", r.review],
+                    ["Verified credit adjustment", d.verified_credit || "0"],
                   ].map(([label, n]) => (
                     <div key={label}>
                       <small>{label}</small>
@@ -310,6 +307,67 @@ export function Investigation({ w }: { w: Workspace }) {
                           ? "Check " + r.findings.join(", ")
                           : "No arithmetic or term discrepancy found."}
                       </p>
+                      {r.disclosure && (
+                        <p>KFS premium disclosure · {r.disclosure.state}</p>
+                      )}
+                      {r.authorization && r.findings.includes("insurance") && (
+                        <p>Insurance authorization · {r.authorization}</p>
+                      )}
+                      {adjustment && r.findings.includes("insurance") && (
+                        <p>Fee credit verified. Insurance remains open.</p>
+                      )}
+                      {r.checks && (
+                        <details>
+                          <summary>Reconciliation checks</summary>
+                          {Object.entries(r.checks).map(([key, state]) => (
+                            <div className="line" key={key}>
+                              <span>{key}</span>
+                              <b>{state}</b>
+                            </div>
+                          ))}
+                        </details>
+                      )}
+                      {d.plan?.mode === "active" && (
+                        <section aria-label="Evidence plan">
+                          <h3>Evidence plan</h3>
+                          <p>
+                            {d.plan.selected.replaceAll("_", " ")} ·{" "}
+                            {d.plan.validation}
+                          </p>
+                          {d.plan.meaning.intent && (
+                            <small>Reported · {d.plan.meaning.intent}</small>
+                          )}
+                          {d.credit_conflict && (
+                            <p>
+                              Reported credit differs from the statement. Verify
+                              the receipt.
+                            </p>
+                          )}
+                          {d.plan.override && <p>{d.plan.override}</p>}
+                          {d.internal_requests?.map((request) => (
+                            <p key={request.question_id}>
+                              Analyst · {request.explanation["en-IN"]}
+                            </p>
+                          ))}
+                          {d.plan.candidates.map((candidate) => (
+                            <details key={candidate.id}>
+                              <summary>
+                                {candidate.id.replaceAll("_", " ")} ·{" "}
+                                {candidate.findings.join(", ")}
+                              </summary>
+                              {candidate.refs.map((ref) => (
+                                <button
+                                  key={ref.id}
+                                  className="line"
+                                  onClick={() => open(ref.document)}
+                                >
+                                  {ref.document} · {ref.field} · p. {ref.page}
+                                </button>
+                              ))}
+                            </details>
+                          ))}
+                        </section>
+                      )}
                       <small>Possible explanations</small>
                       <p>{d.suggestion?.hypotheses.join(" · ")}</p>
                       {d.messages.map((m, i) => (
@@ -319,6 +377,7 @@ export function Investigation({ w }: { w: Workspace }) {
                         </div>
                       ))}
                       {d.review_note && <p>{d.review_note}</p>}
+                      <p>Demo review aids · independent review pending</p>
                       {d.rules?.map((rule, i) => (
                         <div className="rule" key={i}>
                           {rule.url && (
@@ -337,7 +396,7 @@ export function Investigation({ w }: { w: Workspace }) {
                       ))}
                     </section>
                   )}
-                  {r && <Review key={row.version} w={w} />}
+                  {r && <Review key={row.version} w={w} open={open} />}
                 </div>
               </div>
             </>

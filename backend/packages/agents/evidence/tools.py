@@ -22,7 +22,21 @@ def inspect_evidence(raw, context, facts):
         or len(request.evidence) > 25
     ):
         raise ValueError("Unsupported model reference")
+    claims = {}
+    cited = set(request.evidence)
+    for option in request.hypotheses:
+        permitted = context.get("eligible", {}).get(option)
+        if permitted is None or (permitted and not cited.intersection(permitted)):
+            raise ValueError("Unsupported evidence purpose")
+        claims[option] = [key for key in permitted if key in cited]
+    if cited != {key for keys in claims.values() for key in keys}:
+        raise ValueError("Unrelated evidence")
+    if request.next == "authorization":
+        ids = claims.get("authorization needs verification", [])
+        if not ids or any(facts[key]["purpose"] != "premium_deduction" for key in ids):
+            raise ValueError("Missing evidence for insurance question")
     return dict(
+        claims=claims,
         **request.model_dump(),
         tool="inspect",
         observations=[facts[key] for key in dict.fromkeys(request.evidence)],

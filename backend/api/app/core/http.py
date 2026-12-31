@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from contextlib import contextmanager
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,18 +9,16 @@ from sqlalchemy import select
 
 from backend.api.app.core.db import (
     bind,
-    cases,
-    commands,
     demo_revocations,
     engine,
     members,
     org,
-    participants,
-    uid,
 )
 
 from ..auth.identity import digest, identity
+from .commands import assigned_case, execute_command
 from .settings import cfg
+from .telemetry import trace_id
 
 api = APIRouter(prefix="/api/v1")
 log = logging.getLogger("evidra-ai")
@@ -61,17 +60,10 @@ def auth(req: Request):
 
 
 def access(ctx, cid, lock=False):
-    c, t, a, role, req = ctx
-    q = (
-        select(cases)
-        .join(participants)
-        .where(cases.c.tenant == t, cases.c.id == cid, participants.c.actor == a)
-    )
-    row = c.execute(q.with_for_update(of=cases) if lock else q).mappings().first()
+    c, t, a, _role, _req = ctx
+    row = assigned_case(c, t, a, cid, lock=lock)
     if not row:
-        log.warning(
-            json.dumps(dict(event="access_denied", actor=a, tenant=t, request=uid()))
-        )
+        log.warning(json.dumps({"event": "access_denied", "trace_id": trace_id.get()}))
         raise HTTPException(404, "Case unavailable")
     return dict(row)
 
@@ -85,43 +77,21 @@ class Edit(Body):
 
 
 def write(ctx, cid, body, roles, handler):
-    c, t, a, role, req = ctx
-    if role not in roles:
-        raise HTTPException(403, "Role not permitted")
-    k = req.headers.get("idempotency-key", "")
-    if not 1 <= len(k) <= 128:
-        raise HTTPException(422, "Idempotency-Key required")
-    h = digest(req.url.path + body.model_dump_json())
-    row = access(ctx, cid, True) if cid else None
-    if row and row["data"].get("mode", cfg.mode) != cfg.mode:
-        raise HTTPException(409, "Case is read-only in a different provider mode")
-    if not cid and c.dialect.name == "postgresql":
-        # Creation has no case row to lock. Serialize retries for this actor.
-        from sqlalchemy import text
+    c, tenant, actor, role, req = ctx
+    return execute_command(
+        c,
+        tenant=tenant,
+        actor=actor,
+        role=role,
+        cid=cid,
+        body=body,
+        roles=roles,
+        handler=handler,
+        key=req.headers.get("idempotency-key", ""),
+        path=req.url.path,
+    )
 
-        c.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
-            {"key": f"{t}:{a}:{k}"},
-        )
-    prior = (
-        c.execute(
-            select(commands).where(
-                commands.c.tenant == t, commands.c.actor == a, commands.c.token == k
-            )
-        )
-        .mappings()
-        .first()
-    )
-    if prior:
-        if prior.digest != h:
-            raise HTTPException(409, "Key reused")
-        return prior.data
-    if row and body.version != row["version"]:
-        raise HTTPException(409, "Refresh stale case")
-    result = handler(c, row, a)
-    c.execute(
-        commands.insert().values(
-            tenant=t, cid=result["id"], token=k, actor=a, digest=h, data=result
-        )
-    )
-    return result
+
+# Detached routes use short authentication scopes on both sides of external I/O.
+
+session = contextmanager(auth)

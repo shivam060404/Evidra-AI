@@ -12,7 +12,7 @@ def test_policy(monkeypatch, tmp_path):
     monkeypatch.setattr(clauses, "source", tmp_path / "missing")
     assert all(
         x["status"] == "review required"
-        for x in evaluate(dict(review="0", links=[], findings=[]), "2026-12-01")
+        for x in evaluate({"review": "0", "links": [], "findings": []}, "2026-12-01")
     )
 
 

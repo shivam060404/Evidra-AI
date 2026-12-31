@@ -16,7 +16,14 @@ REVIEWER = {
 }
 
 
-def open_question(data, issue, explanation):
+def allocate(data):
+    data["request_counter"] = data.get("request_counter", 0) + 1
+    return data["request_counter"]
+
+
+def open_question(data, issue, explanation, affected=None):
+    data["generation"] = allocate(data)
+    data["affected"] = affected or data["result"]["findings"]
     data["question"] = issue
     data["question_id"] = uuid4().hex
     data["explanation"] = explanation

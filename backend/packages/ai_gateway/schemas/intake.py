@@ -1,14 +1,60 @@
 """Bounded intake for operator-approved synthetic documents."""
 
+import os
+import subprocess
 from base64 import b64decode
 from io import BytesIO
-import subprocess
+from urllib.parse import urlsplit
 
 from PIL import Image
+
+from backend.api.app.core.settings import cfg
 
 MAX_BYTES = 1_050_000
 MAX_PIXELS = 6_000_000
 MEDIA_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
+
+
+FORMATS = {
+    "pdf": (b"%PDF-", {".pdf"}),
+    "png": (b"\x89PNG\r\n\x1a\n", {".png"}),
+    "jpg": (b"\xff\xd8\xff", {".jpg", ".jpeg"}),
+}
+
+
+def catalog_files(folder):
+    """Only regular files under a trusted loan and purpose directory are eligible."""
+    try:
+        if any(
+            path.is_symlink() for path in (folder, folder.parent, folder.parent.parent)
+        ):
+            return
+        if not folder.is_dir():
+            return
+        if (
+            urlsplit(cfg.origin).hostname not in {"localhost", "127.0.0.1"}
+            and not os.statvfs(folder).f_flag & os.ST_RDONLY
+        ):
+            return
+        for path in folder.iterdir():
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or not 0 < path.stat().st_size <= MAX_BYTES
+            ):
+                continue
+            for kind, (magic, extensions) in FORMATS.items():
+                if path.suffix.lower() in extensions:
+                    with path.open("rb") as stream:
+                        if stream.read(len(magic)) == magic:
+                            yield path, kind
+                    break
+    except OSError:
+        return
+
+
+def available(folder):
+    return next(catalog_files(folder), None) is not None
 
 
 def approved_bytes(encoded, folder):
@@ -16,31 +62,14 @@ def approved_bytes(encoded, folder):
         raw = b64decode(encoded, validate=True)
     except ValueError:
         return b"", None
-    if len(raw) > MAX_BYTES:
+    if not 0 < len(raw) <= MAX_BYTES:
         return raw, None
-    kind = next(
-        (
-            kind
-            for marker, kind in (
-                (b"%PDF-", "pdf"),
-                (b"\x89PNG\r\n\x1a\n", "png"),
-                (b"\xff\xd8\xff", "jpg"),
-            )
-            if raw.startswith(marker)
-        ),
-        None,
-    )
-    if not kind:
+    try:
+        for path, kind in catalog_files(folder):
+            if path.stat().st_size == len(raw) and path.read_bytes() == raw:
+                return raw, kind
+    except OSError:
         return raw, None
-    extensions = {"pdf": {".pdf"}, "png": {".png"}, "jpg": {".jpg", ".jpeg"}}
-    if folder.is_dir() and any(
-        path.is_file()
-        and path.suffix.lower() in extensions[kind]
-        and path.stat().st_size == len(raw)
-        and path.read_bytes() == raw
-        for path in folder.iterdir()
-    ):
-        return raw, kind
     return raw, None
 
 

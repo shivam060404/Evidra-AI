@@ -5,11 +5,11 @@ from conftest import drain, post, proposal, tick
 @pytest.mark.parametrize(
     "fault,status",
     [
-        ("timeout", "Verified"),
-        ("normal", "Verified"),
-        ("delayed", "Verified"),
-        ("incorrect", "Review"),
-        ("rejected", "Review"),
+        ("timeout", "verified"),
+        ("normal", "verified"),
+        ("delayed", "verified"),
+        ("incorrect", "exception"),
+        ("rejected", "failed"),
     ],
 )
 def test_execute(client, fault, status):
@@ -22,21 +22,25 @@ def test_execute(client, fault, status):
         assert x.get(p).json()["data"]["actions"][0]["status"] == "unknown"
     drain()
     row = x.get(p).json()
-    assert row["status"] == status
+    assert row["status"] == "Review"
     v = row["data"]["actions"][0]
-    if status == "Verified":
-        assert v["verification"]["total"] == "990000.00"
+    assert v["status"] == status
+    if status == "verified":
+        assert v["verification"]["total"] == "965000.00"
         assert sorted(e["amount"] for e in v["verification"]["entries"]) == [
-            "35000.00",
+            "10000.00",
             "955000.00",
         ]
-    assert post(
-        x,
-        p + "/closure",
-        version=row["version"],
-        dispositions={"fee": "adjusted", "insurance": "adjusted"},
-        reason="reviewed both issues",
-    ).status_code == (200 if status == "Verified" else 409)
+    assert (
+        post(
+            x,
+            p + "/closure",
+            version=row["version"],
+            dispositions={"fee": "adjusted", "insurance": "adjusted"},
+            reason="reviewed both issues",
+        ).status_code
+        == 409
+    )
 
 
 def test_task(client):
@@ -53,15 +57,15 @@ def test_task(client):
 
 def test_portfolio(client):
     x = client
-    p, path, args = proposal(x)
+    _p, path, args = proposal(x)
     post(x, path, decision="approve", **args)
     drain()
-    assert x.get("portfolio").json() == dict(
-        currency="INR",
-        review="35000.00",
-        verified="35000.00",
-        deductions="45000.00",
-        incomplete=0,
-    )
+    assert x.get("portfolio").json() == {
+        "currency": "INR",
+        "review": "25000.00",
+        "verified": "10000.00",
+        "deductions": "45000.00",
+        "incomplete": 0,
+    }
     x.headers["x-role"] = "borrower"
     assert x.get("portfolio").status_code == 403

@@ -75,7 +75,7 @@ def test_denied_citation(monkeypatch):
         ),
     )
     with pytest.raises(ValueError):
-        hypotheses.suggest(dict(links=[], findings=[]))
+        hypotheses.suggest({"links": [], "findings": []})
 
 
 def test_retry(monkeypatch):
@@ -89,7 +89,7 @@ def test_retry(monkeypatch):
 
     monkeypatch.setattr(sarvam.cfg, "mode", "live")
     monkeypatch.setattr(sarvam.cfg, "sarvam_key", SecretStr("test"))
-    monkeypatch.setattr(sarvam.httpx, "request", limited)
+    monkeypatch.setattr(sarvam.pool, "request", limited)
     monkeypatch.setattr(sarvam, "time", SimpleNamespace(sleep=lambda _: None))
     with pytest.raises(httpx.HTTPStatusError):
         sarvam.call("/speech-to-text")
@@ -121,7 +121,7 @@ def test_idempotent_create(client):
 
 
 def test_regulatory_search(client):
-    p, r = investigated(client)
+    p, _r = investigated(client)
     path = p + "/regulations/348(4)"
     assert client.get(path + "?q=receipts").json()["version"] == "2026-10-01"
     assert client.get(path + "?q=unrelated").status_code == 404

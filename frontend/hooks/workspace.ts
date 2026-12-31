@@ -52,66 +52,84 @@ export function useWorkspace() {
     setError("");
   }
   useEffect(() => {
-    if (!mode || locked) return;
+    if (!mode || locked || working) return;
     let active = true;
     let fetching = false;
-    let cursor = 0;
+    let cursor = "";
+    let delay = 1200;
+    let timer: ReturnType<typeof setTimeout>;
+    let busy = false;
     async function refresh() {
-      if (fetching) return;
+      if (!active || fetching || document.hidden) return;
       fetching = true;
       try {
-        const rows = await (await request("cases")).json();
+        const path = id ? "cases/" + id : "workspace";
+        const response = await request(path + "/changes?after=" + cursor);
         if (!active) return;
-        setList(rows);
-        if (!id && role !== "borrower") {
-          const totals = await (await request("portfolio")).json();
-          if (active) setPortfolio(totals);
+        if (response.status === 204) {
+          delay = busy ? 1200 : Math.min(delay * 2, 15000);
+          return;
         }
-        if (id) {
-          const current: Detail = await (await request("cases/" + id)).json();
-          if (!active) return;
+        const update = await response.json();
+        if (!active) return;
+        cursor = update.cursor;
+        delay = 1200;
+        if (!id) {
+          setList(update.list);
+          setPortfolio(update.portfolio);
+        } else {
+          const current: Detail = update.row;
           setRow(current);
-          if (role !== "borrower") {
-            const s = await (
-              await request("cases/" + id + "/events?after=" + cursor)
-            ).text();
-            if (active && s) {
-              const batch = s
-                .split("\n")
-                .filter((l) => l.startsWith("data: "))
-                .map((l) => JSON.parse(l.slice(6)));
-              if (batch.length) {
-                cursor = batch[batch.length - 1].seq;
-                const newest = batch.reverse();
-                setEvents((previous) => [
-                  ...newest,
-                  ...previous.filter(
-                    (e) => e.seq < newest[newest.length - 1].seq,
-                  ),
-                ]);
-              }
-            }
+          busy =
+            !!current.data.busy ||
+            ["Executing", "Reconciling"].includes(current.status) ||
+            Object.values(current.data.docs ?? {}).some((d) =>
+              ["queued", "processing", "validating"].includes(d.status),
+            );
+          if (update.events) {
+            setEvents((old) =>
+              update.resync
+                ? update.events
+                : [
+                    ...update.events,
+                    ...old.filter(
+                      (e) =>
+                        !update.events.some(
+                          (n: { seq: number }) => n.seq === e.seq,
+                        ),
+                    ),
+                  ],
+            );
           }
         }
       } catch (e) {
         if (active) {
-          if (restricted && (e as { status?: number }).status === 401) {
+          const status = (e as { status?: number }).status;
+          delay = Math.min(delay * 2, 15000);
+          if (status === 401 || status === 403 || status === 404) {
             clear();
             setList([]);
             setPortfolio(undefined);
-            setLocked(true);
+            if (restricted && status === 401) setLocked(true);
           }
           setError((e as Error).message);
         }
       } finally {
         fetching = false;
+        if (active && !document.hidden) timer = setTimeout(refresh, delay);
       }
     }
     refresh();
-    const timer = setInterval(refresh, 1800);
+    function visibility() {
+      clearTimeout(timer);
+      delay = 1200;
+      if (!document.hidden) void refresh();
+    }
+    document.addEventListener("visibilitychange", visibility);
     return () => {
       active = false;
-      clearInterval(timer);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibility);
     };
   }, [mode, request, id, working, locked, restricted]);
   const send: Send = async (path, payload = {}) => {

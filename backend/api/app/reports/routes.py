@@ -16,7 +16,9 @@ def download(cid: str, version: int, ctx=Depends(auth)):
     )
     if not d:
         raise HTTPException(404, "No report for this version")
-    html = render(d, role, version)
+    from .manifest import restore
+
+    html = render(restore(c, t, cid, d), role, version)
     return Response(
         html,
         media_type="text/html",

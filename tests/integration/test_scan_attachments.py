@@ -6,9 +6,9 @@ import pytest
 from conftest import drain, investigated, opened, post
 from PIL import Image, ImageDraw, ImageFont
 
+from backend.api.app.core.settings import cfg
 from backend.api.app.documents import routes
 from backend.packages.ai_gateway.schemas.documents import parse
-from backend.api.app.core.settings import cfg
 
 
 def agreement_image(format):
@@ -71,19 +71,22 @@ def test_scan_replacement(client, monkeypatch, tmp_path, fmt, image_fmt):
         "image",
         "analyst",
         source_format=fmt,
-        provider=lambda *_args, **_kwargs: dict(
-            usage=dict(
-                pages_total=1, pages_processed=1, pages_succeeded=1, pages_failed=0
-            ),
-            result=valid,
-            annotations={
-                name: dict(
-                    confidence=0.98,
-                    sources=[dict(filename="source." + fmt, page_num=1)],
-                )
+        provider=lambda *_args, **_kwargs: {
+            "usage": {
+                "pages_total": 1,
+                "pages_processed": 1,
+                "pages_succeeded": 1,
+                "pages_failed": 0,
+            },
+            "result": valid,
+            "annotations": {
+                name: {
+                    "confidence": 0.98,
+                    "sources": [{"filename": "source." + fmt, "page_num": 1}],
+                }
                 for name in valid
             },
-        ),
+        },
     )
     assert checked["status"] == "review" and checked["fields"]["fee"]["value"] is None
 
@@ -99,12 +102,12 @@ def test_reported_attachment_is_private_and_does_not_change_reconciliation(
     monkeypatch.setattr(routes, "replacement_catalog", tmp_path)
     client.headers["x-role"] = "borrower"
     reply = "investigations/" + row["data"]["run"] + "/clarifications"
-    payload = dict(
-        case=row["id"],
-        text="I have a synthetic agreement.",
-        language="en-IN",
-        confirmed=True,
-    )
+    payload = {
+        "case": row["id"],
+        "text": "I have a synthetic agreement.",
+        "language": "en-IN",
+        "confirmed": True,
+    }
     denied = post(client, reply, version=row["version"], attachment="AAAA", **payload)
     assert denied.json()["status"] == "quarantined"
     pending = client.get(path).json()

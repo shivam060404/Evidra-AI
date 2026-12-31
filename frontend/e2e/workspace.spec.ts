@@ -30,3 +30,36 @@ test("Case search, status filters and small screens", async ({ page }) => {
   await expect(page.getByLabel("Borrower reply")).toBeVisible();
   await fits();
 });
+
+test("idle refresh pauses while hidden and resumes with its cursor", async ({
+  page,
+}) => {
+  let reads = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/workspace/changes")) reads++;
+  });
+  await page.goto("/");
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  await page.waitForResponse(
+    (r) => r.url().includes("/workspace/changes?after=") && r.status() === 204,
+  );
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const paused = reads;
+  await page.waitForTimeout(3200);
+  expect(reads).toBe(paused);
+  const resumed = page.waitForResponse(
+    (r) => r.url().includes("/workspace/changes?after=") && r.status() === 204,
+  );
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await resumed;
+  expect(reads).toBe(paused + 1);
+});

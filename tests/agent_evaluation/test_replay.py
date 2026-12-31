@@ -10,7 +10,7 @@ from datasets.generate import root
 @pytest.mark.parametrize("variant", ["disputed", "clean", "ambiguous"])
 def test_replay(client, variant):
     start = time.monotonic()
-    p, row = investigated(client, variant)
+    _p, row = investigated(client, variant)
     d = row["data"]
     exp = json.loads((root.parent / "evaluation" / f"{variant}.json").read_text())
     count = 0
@@ -24,14 +24,14 @@ def test_replay(client, variant):
     assert d["next"] == exp["next"] and row["status"] == exp["state"]
     print(
         json.dumps(
-            dict(
-                variant=variant,
-                fields=count,
-                mode=d["suggestion"]["model"],
-                usage=d["suggestion"]["usage"],
-                rule=d["rules"][0].get("version"),
-                ms=round((time.monotonic() - start) * 1000),
-            )
+            {
+                "variant": variant,
+                "fields": count,
+                "mode": d["suggestion"]["model"],
+                "usage": d["suggestion"]["usage"],
+                "rule": d["rules"][0].get("version"),
+                "ms": round((time.monotonic() - start) * 1000),
+            }
         )
     )
 

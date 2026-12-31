@@ -1,10 +1,10 @@
 from conftest import answer, drain, investigated, post, proposal
+from reportlab.pdfgen.canvas import Canvas
 
 from backend.api.app.documents import routes
 from backend.worker.tasks import execute
-from datasets.release_cases import write_bundle
 from datasets.generate import titles
-from reportlab.pdfgen.canvas import Canvas
+from datasets.release_cases import write_bundle
 
 
 def test_reviewer_followup_resumes_once(client):
@@ -88,7 +88,7 @@ def test_terminal_verification_can_recover_without_dispatch(client, monkeypatch)
     result = client.get(path).json()["data"]["actions"][0]
     assert result["status"] == "verified"
     assert sorted(e["amount"] for e in result["verification"]["entries"]) == [
-        "35000.00",
+        "10000.00",
         "955000.00",
     ]
     assert not result.get("recovery_pending")

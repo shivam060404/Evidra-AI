@@ -56,6 +56,15 @@ def render(d, role, version):
                     [(label, format(Decimal(r[k]), ",.2f")) for label, k in items],
                 )
             )
+        if r.get("checks"):
+            parts.append(table(["Check", "Result"], r["checks"].items()))
+            parts.append(
+                "<p>Fee correction candidate · INR " + safe(r.get("remedy")) + "</p>"
+            )
+            if "insurance" in r["findings"]:
+                parts.append(
+                    "<p>Insurance remains open. A fee credit cannot settle insurance.</p>"
+                )
         parts.append("<h2>Source register</h2>")
         for kind, doc in d["docs"].items():
             parts.append(
@@ -90,6 +99,43 @@ def render(d, role, version):
                 ],
             )
         )
+        if "authorization" in r:
+            parts.append("<h3>Evidence scope</h3>")
+            parts.append(
+                "<p>KFS premium disclosure · "
+                + safe(r["disclosure"]["state"])
+                + " · Insurance authorization · "
+                + safe(r["authorization"])
+                + "</p>"
+            )
+            parts.append(
+                table(
+                    [
+                        "Comparison",
+                        "Source",
+                        "Version",
+                        "Page",
+                        "Field",
+                        "Fact revision",
+                        "Permitted purpose",
+                        "Origin",
+                    ],
+                    [
+                        (
+                            link["name"],
+                            ref["document"],
+                            ref["version"],
+                            ref["page"],
+                            ref["field"],
+                            ref.get("fact_revision", 1),
+                            ref["purpose"],
+                            ref["origin"],
+                        )
+                        for link in r["links"]
+                        for ref in link.get("locators", [])
+                    ],
+                )
+            )
         if d.get("document_history"):
             parts.append("<h2>Prior source versions</h2>")
             parts.append(
@@ -101,9 +147,55 @@ def render(d, role, version):
                     ],
                 )
             )
+        if d.get("plan", {}).get("mode") == "active":
+            plan = d["plan"]
+            parts.append("<h2>Evidence plan</h2>")
+            parts.append(
+                table(
+                    ["Step", "Validation", "Reported intent", "Override"],
+                    [
+                        (
+                            plan["selected"],
+                            plan["validation"],
+                            plan["meaning"].get("intent"),
+                            plan["override"],
+                        )
+                    ],
+                )
+            )
+            parts.append(
+                table(
+                    ["Assigned to", "Evidence needed"],
+                    [
+                        (x["owner"], x["explanation"]["en-IN"])
+                        for x in d.get("internal_requests", [])
+                    ],
+                )
+            )
+        if d.get("credit_conflict"):
+            parts.append(
+                "<p>Reported credit differs from source. Staff must verify the receipt. Monetary proposals are blocked.</p>"
+            )
+        if d.get("dispositions"):
+            parts.append("<h2>Reviewer decisions</h2>")
+            parts.append(
+                table(
+                    ["Finding", "Outcome", "Reason", "Reviewer", "Source facts"],
+                    [
+                        (
+                            name,
+                            item["outcome"],
+                            item["reason"],
+                            item["reviewer"],
+                            ", ".join(item["facts"]),
+                        )
+                        for name, item in d["dispositions"].items()
+                    ],
+                )
+            )
         if d.get("escalation"):
             summary = d["escalation"]
-            parts.append("<h2>Open findings</h2>")
+            parts.append("<h2>Finding status</h2>")
             parts.append("<p>" + safe(summary["reason"]) + "</p>")
             parts.append(
                 table(
@@ -111,15 +203,29 @@ def render(d, role, version):
                     [
                         (
                             finding,
-                            d.get("closure", {})
-                            .get("dispositions", {})
-                            .get(finding, "Staff review required"),
+                            d.get("dispositions", {})
+                            .get(finding, {})
+                            .get(
+                                "outcome",
+                                d.get("closure", {})
+                                .get("dispositions", {})
+                                .get(finding, "Staff review required"),
+                            ),
                         )
                         for finding in summary["findings"]
                     ],
                 )
             )
         parts.append("<h2>RBI review questions</h2>")
+        if "rule_release" in d:
+            release = d["rule_release"]
+            parts.append(
+                "<p>Demo review aid · independent review pending · "
+                + safe(release["release_id"])
+                + " · "
+                + safe(release["status"])
+                + "</p>"
+            )
         for rule in d["rules"]:
             parts.append(
                 f"<p>{safe(rule.get('id'))} · {safe(rule.get('version'))} · {safe(rule['status'])}<br>{safe(rule.get('summary'))}<br><small>{safe(rule.get('url'))}</small></p>"
@@ -132,6 +238,10 @@ def render(d, role, version):
         for action in d["actions"]:
             p = action["payload"]
             decision = action.get("decision", {})
+            if p.get("allocations"):
+                parts.append(
+                    table(["Finding", "Allocated INR"], p["allocations"].items())
+                )
             parts.append(
                 f"<h3>{safe(p['kind'])} · {safe(action['status'])}</h3><small>{safe(p['key'])}</small><p>Proposed amount {safe(p['amount'])} · Expected {safe(p['expected'])}</p><p>{safe(decision.get('reviewer'))} · {safe(decision.get('reason'))}</p>"
             )

@@ -57,3 +57,45 @@ Railway's private API address is a frontend Docker build argument because Next.j
 The native supervisor reads the pair of runtime URLs from the root .env only when the shell supplies neither. Use appuser for the API and workeruser for the worker on the same database. The Railway service is named Evidra-AI. Check the customer trial and usage subscription fields when evaluating hosting costs. The workspace plan label alone did not identify this trial.
 
 Hosted synthetic demo accounts use fixed role email IDs and server-configured digests of generated high-entropy passwords. Account sign-in creates a fresh session under the configured private workspace. One-time invitations remain available.
+
+## V2 Phase 0 · 31 December 2026
+
+Retain the v1 modular monolith and schema 005. Keep the entire Ruff 0.17.8 default suite and install the pinned development tool separately. Treat the four v1 characterizations in tests/agent_evaluation/test_v1_baseline.py as limitations to replace in Phases 2, 4 and 5. Stage logs use server-generated trace IDs carried through existing outbox JSON. Keep operational metadata separate from case evidence. Use the test-only Compose overlay for the approved synthetic catalog. The run manifest describes source and environment, while the database query independently verifies the installed migration. No hosted rollout or provider spend in Phase 0.
+
+## V2 Phase 1 · 31 December 2026
+
+Keep cases on V1, including new cases, until an explicitly tested transition is available. Revision 006 restricts engine changes to the migration owner. The V1 worker skips other engines. Core HTTP adapters pass authenticated membership into core/commands.py, which serializes the actor's idempotency key across cases before locking the assigned case. The command service accepts historical request digests for existing retries.
+
+The optional worker projection writes only four append-only tables. It reproduces facts and V1 comparison links without interpreting evidence purpose. The source snapshot, audit transition, reports, V1 graph and sandbox ledger remain authoritative. Projection failures roll back to a savepoint. Backfill can recover missing snapshots without running the graph. Enable V2_SHADOW on both processes only for controlled comparison. Phase 2 owns purpose validation and the catalog interface.
+
+## V2 Phase 2 · 31 December 2026
+
+Keep the source layout, document revision and corrected fact revision independent. Purpose and source locators are persisted in snapshot JSON. No migration after 006 is needed. The model selects allowlisted hypotheses and citations, and the server derives the per-hypothesis evidence sets. Only the statement premium can support an authorization question. No supported field proves consent. The legacy comparison shape is used solely to resume existing checkpoints. An explicit negative entry supports absence only in the covered disclosure field. Operator catalog visibility never grants upload permission. Keep archived sources available to assigned staff when the mount is absent.
+
+## V2 Phase 3 · 31 December 2026
+
+Keep intake exposure separate from the fee-only sandbox correction. A positive insurance deduction can agree with the insurance schedule and still lack consent evidence. Only explicit monthly schedules support the count comparison. Legacy schedules with no frequency record insufficient evidence for that check. The synthetic evaluation generator now supplies monthly evidence. Unreadable credits preserve supported observations but suppress amounts and credits.
+
+Migration 007 pins the demo source and tool policy. Decisions are checked again at proposal, approval, admission and dispatch. No institutional release or compliance sign-off exists. Historical arithmetic remains only for validating saved checkpoints. The fee switch can pause new credits without disabling read-back. Keep the original V1 engine assignment. Phase 4 owns adaptive follow-up routing and 008. Phase 5 owns general allocation and finding dispositions.
+
+## V2 Phase 4 · 31 December 2026
+
+Keep raw response, typed interpretation and request dependencies separate. Request generations are case-wide and survive corrections. Active runs retain their planner mode. PLANNER_MODE controls new runs independently of V2_SHADOW. Shadow compares against the existing route and cannot issue a second question or operation. Reply interpretation is deliberately local and bounded. No additional model spending is authorized. Staff must investigate unresolved reported credit differences. There is no automated conflict clearance. Preserve receipt and lender requests through the Phase 5 disposition work. Migration 009 and multi-credit verification have not started.
+
+## V2 Phase 5 · 31 December 2026
+
+Keep the single supported fee cap separate from intake exposure. PostgreSQL admission serializes claims for a shared transaction component and rejects a second case while an allocation is reserved or verified. A reservation remains frozen until verified or definitively released. Never replace the operation key after a lost response. A pre-009 receipt without explicit allocation evidence needs staff review. The legacy actions route can still request the original supported fee. The new proposals route requires explicit amounts.
+
+Keep escalations open and require a reason plus current source facts for every material decision. The generated sample report shows the fee resolved and insurance escalated. Retain schema 009 and the compatible verifier during rollback. Phase 6 owns durable waits, scheduling, leases and recovery.
+
+## V2 Phase 6 · 31 December 2026
+
+Use immutable worker outputs for detached extraction and investigation stages. Keep sandbox writes and ledger read-back in their existing case transactions. The process pulse, claim generation, operation cutoff and evidence deadlines have different purposes. A lost paid outcome without a saved result requires staff review. HTTP 402 pauses worker traffic in the affected tenant until an operator clears it. Default reminder and escalation intervals of three and four days are synthetic pilot choices.
+
+An agreement replacement preserves the lender request about an unchanged premium. Fee evidence and pending approvals are reconsidered. Historical responses remain immutable and a deadline cannot supply consent. Upgrade the API and worker together after revision 010.
+
+## V2 Phase 7 · 31 December 2026
+
+Keep conditional polling and a single worker consumer. The idle dashboard needs no persistent event connection. Scope cursor comparison to membership, role and all assigned revisions so sibling fee settlements can invalidate detail. A changed detail returns its role-filtered state and incremental event summaries. Preserve replay disclosure on borrower reports while excluding staff calculations and document IDs.
+
+Keep storage writes detached. Only registered, unreferenced expired stage IDs may be swept. Retain same-job references and disable live cross-job reuse without a pinned extraction revision. The worker and voice path reserve tenant and global attempts together. Treat attempts separately from charges. Keep historical full reports readable alongside immutable scoped components.

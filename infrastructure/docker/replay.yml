@@ -1,0 +1,4 @@
+services:
+  api:
+    volumes:
+      - ./.data/replay-catalog:/app/datasets/synthetic_replacements:ro

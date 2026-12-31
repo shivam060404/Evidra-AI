@@ -1,4 +1,6 @@
-from backend.api.app.core.db import snapshots, uid
+from backend.api.app.core.db import engine, rule_decisions, snapshots, uid
+from backend.api.app.investigations.records import record
+from backend.api.app.regulations.registry import decision
 from backend.packages.agents.investigation.clarifications import current_replies
 from backend.packages.agents.orchestrator.graph import investigate
 
@@ -18,14 +20,26 @@ def run(row, p):
             or not current_replies(d)[0].get("confirmed")
         ):
             raise ValueError("Stale reviewer request")
+        from backend.packages.agents.investigation.planner import route
+
+        d.pop("plan", None)
+        route(d, current_replies(d)[0], None)
         d.pop("question")
         d.pop("question_id")
+        d.pop("generation", None)
+        d.pop("affected", None)
         d["next"] = "review"
         d["owner"] = "analyst"
         d["review_note"] = "Reviewer request answered. Verify the reported evidence."
         row["status"] = "Review"
     else:
-        investigate(row, resume)
+
+        def evaluate(data):
+            # Only the global, read-only registry is needed outside the commit.
+            with engine.connect() as c:
+                return decision(c, data)
+
+        investigate(row, resume, evaluate)
     if resume and not d.get("question"):
         d["snapshot"] = uid()
     d.pop("busy", None)
@@ -44,7 +58,14 @@ def commit(c, row):
         )
     )
     if snapshot_written:
+        record(c, row)
         return "Follow-up evidence requested"
+    audit = decision(c, d)
+    d["rules"] = audit["rules"]
+    d["rule_release"] = {k: v for k, v in audit.items() if k != "rules"}
+    if not audit["release_id"]:
+        d["recommendation"] = "review_task"
+        d["review_note"] = "No applicable validated release. Manual review required."
     if d["result"].get("credit"):
         from backend.packages.integrations.sandbox import Sandbox
 
@@ -66,9 +87,21 @@ def commit(c, row):
             tenant=row["tenant"],
             cid=row["id"],
             version=row["version"] + 1,
-            data={k: v for k, v in d.items() if k != "checkpoint"},
+            data={
+                k: v for k, v in d.items() if k not in ("checkpoint", "new_internal")
+            },
         )
     )
+    c.execute(
+        rule_decisions.insert().values(
+            tenant=row["tenant"],
+            cid=row["id"],
+            snapshot=d["snapshot"],
+            release_id=audit["release_id"],
+            data=audit,
+        )
+    )
+    record(c, row)
     return (
         "Evidence requested" if d.get("question") else "Investigation ready for review"
     )

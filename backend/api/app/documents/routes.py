@@ -1,7 +1,7 @@
 from hashlib import sha256
 from pathlib import Path
 
-from fastapi import Depends, HTTPException, Response
+from fastapi import Depends, HTTPException, Request, Response
 from pydantic import Field
 from pypdf.errors import PyPdfError
 
@@ -11,26 +11,30 @@ from backend.packages.integrations.storage import store
 from datasets.generate import root, titles
 
 from ..core.budget import reserve
-from ..core.db import documents, enqueue, jobs, save, select, uid
-from ..core.http import Edit, access, api, auth, write
+from ..core.db import documents, enqueue, jobs, save, select
+from ..core.http import Edit, access, api, auth, session, write
 from ..core.settings import cfg
 from ..evidence.revision import ensure_editable, invalidate
+from .staging import staged_write
 
 
 @api.post("/cases/{cid}/documents", status_code=202)
-def upload(cid: str, body: Edit, ctx=Depends(auth)):
-    def add(c, row, a):
+def upload(cid: str, body: Edit, req: Request):
+    def add(c, row, a, batch):
         d = row["data"]
         if d["docs"]:
-            return dict(id=cid, jobs=d["jobs"])
+            return {"id": cid, "jobs": d["jobs"]}
+        files = {
+            kind: (root / d["variant"] / f"{kind}.pdf").read_bytes() for kind in titles
+        }
+        keys = batch.prepare(files)
         reserve(c, len(titles))
         d["mode"] = cfg.mode
         d["jobs"] = []
         for kind in titles:
-            pdf = (root / d["variant"] / f"{kind}.pdf").read_bytes()
-            key = uid()
+            pdf = files[kind]
+            key = keys[kind]
             checksum = sha256(pdf).hexdigest()
-            store(key, pdf)
             c.execute(
                 documents.insert().values(
                     tenant=row["tenant"],
@@ -42,7 +46,7 @@ def upload(cid: str, body: Edit, ctx=Depends(auth)):
                     data={"version": 1},
                 )
             )
-            d["docs"][kind] = dict(id=key, status="queued")
+            d["docs"][kind] = {"id": key, "status": "queued"}
             d["jobs"].append(
                 enqueue(
                     c,
@@ -56,9 +60,9 @@ def upload(cid: str, body: Edit, ctx=Depends(auth)):
             )
         row["status"] = "Investigating"
         save(c, row, a, "Documents registered", jobs=d["jobs"])
-        return dict(id=cid, jobs=d["jobs"])
+        return {"id": cid, "jobs": d["jobs"]}
 
-    return write(ctx, cid, body, ["analyst"], add)
+    return staged_write(req, cid, body, ["analyst"], add)
 
 
 def locate(ctx, key):
@@ -87,15 +91,17 @@ def fields(key: str, ctx=Depends(auth)):
 
 
 @api.get("/documents/{key}/file")
-def file(key: str, ctx=Depends(auth)):
-    doc = locate(ctx, key)
-    c, tenant, *_ = ctx
-    checksum = c.scalar(
-        select(documents.c.checksum).where(
-            documents.c.tenant == tenant, documents.c.id == key
+def file(key: str, req: Request):
+    with session(req) as ctx:
+        identity = ctx[1:4]
+        doc = locate(ctx, key)
+        checksum = ctx[0].scalar(
+            select(documents.c.checksum).filter_by(tenant=ctx[1], id=key)
         )
-    )
     pdf = store(key)
+    with session(req) as ctx:
+        if ctx[1:4] != identity or locate(ctx, key) != doc:
+            raise HTTPException(409, "Document changed during retrieval")
     if sha256(pdf).hexdigest() != checksum:
         raise HTTPException(409, "Original document integrity check failed")
     media = doc.get("format", "pdf")
@@ -137,14 +143,14 @@ def retry(cid: str, body: Edit, ctx=Depends(auth)):
             )
             if not previous or previous["doc"] != doc["id"]:
                 raise HTTPException(409, "Missing failed job")
-            previous.update(errors=0, polls=0)
+            previous.update(errors=0, polls=0, previous_job=doc["failed_job"])
             ids.append(enqueue(c, row, "extract", **previous))
             doc["status"] = "queued"
             doc.pop("failed_job")
         d["jobs"].extend(ids)
         d.pop("error", None)
         save(c, row, actor, "Failed extractions requeued", jobs=ids)
-        return dict(id=cid, jobs=ids)
+        return {"id": cid, "jobs": ids}
 
     return write(ctx, cid, body, ["analyst"], recover)
 
@@ -159,8 +165,8 @@ class Replacement(Edit):
 
 
 @api.post("/cases/{cid}/documents/replacement")
-def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
-    def replace(c, row, actor):
+def replace_document(cid: str, body: Replacement, req: Request):
+    def replace(c, row, actor, batch):
         d = row["data"]
         ensure_editable(row)
         old = d["docs"].get(body.kind)
@@ -199,7 +205,7 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
                 reason=reason,
                 checksum=sha256(pdf).hexdigest() if pdf else None,
             )
-            return dict(id=cid, status="quarantined", reason=reason)
+            return {"id": cid, "status": "quarantined", "reason": reason}
 
         checksum = sha256(pdf).hexdigest()
         prior = c.scalar(
@@ -210,13 +216,12 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
             )
         )
         if prior:
-            return dict(id=cid, status="duplicate", document=prior)
+            return {"id": cid, "status": "duplicate", "document": prior}
 
         d.pop("replacement_notice", None)
+        key = batch.prepare({body.kind: pdf})[body.kind]
         reserve(c, 1)
-        key = uid()
         version = old.get("version", 1) + 1
-        store(key, pdf)
         c.execute(
             documents.insert().values(
                 tenant=row["tenant"],
@@ -225,17 +230,21 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
                 kind=body.kind,
                 actor=actor,
                 checksum=checksum,
-                data=dict(version=version, supersedes=old["id"], format=source_format),
+                data={
+                    "version": version,
+                    "supersedes": old["id"],
+                    "format": source_format,
+                },
             )
         )
         d.setdefault("document_history", {})[old["id"]] = old
-        d["docs"][body.kind] = dict(
-            id=key,
-            status="queued",
-            version=version,
-            supersedes=old["id"],
-            format=source_format,
-        )
+        d["docs"][body.kind] = {
+            "id": key,
+            "status": "queued",
+            "version": version,
+            "supersedes": old["id"],
+            "format": source_format,
+        }
         job = enqueue(
             c,
             row,
@@ -247,7 +256,12 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
             format=source_format,
         )
         d.setdefault("jobs", []).append(job)
+        lender = [
+            r for r in d.get("internal_requests", []) if r["question"] == "lender"
+        ]
         invalidate(row, f"{body.kind} replaced with source version {version}")
+        if body.kind == "agreement" and lender:
+            d["internal_requests"] = lender
         if not any(doc["status"] == "failed" for doc in d["docs"].values()):
             d.pop("error", None)
         save(
@@ -259,6 +273,6 @@ def replace_document(cid: str, body: Replacement, ctx=Depends(auth)):
             supersedes=old["id"],
             job=job,
         )
-        return dict(id=cid, status="queued", document=key, job=job)
+        return {"id": cid, "status": "queued", "document": key, "job": job}
 
-    return write(ctx, cid, body, ["analyst"], replace)
+    return staged_write(req, cid, body, ["analyst"], replace)

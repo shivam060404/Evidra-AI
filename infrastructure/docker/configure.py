@@ -18,11 +18,11 @@ def configure(directory: Path):
     updated = original
     for name in PASSWORDS:
         pattern = rf"^{name}=[ \t]*$"
-        if re.search(pattern, updated, re.M):
+        if re.search(pattern, updated, re.MULTILINE):
             updated = re.sub(
-                pattern, name + "=" + secrets.token_hex(24), updated, flags=re.M
+                pattern, name + "=" + secrets.token_hex(24), updated, flags=re.MULTILINE
             )
-        elif not re.search(rf"^\s*(?:export\s+)?{name}\s*=", updated, re.M):
+        elif not re.search(rf"^\s*(?:export\s+)?{name}\s*=", updated, re.MULTILINE):
             updated = updated.rstrip("\n") + f"\n{name}={secrets.token_hex(24)}\n"
     if target.exists() and original == updated:
         return

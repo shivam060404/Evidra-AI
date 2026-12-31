@@ -8,11 +8,15 @@ def evaluate(
 ):
     if not all((when, lender, product, country)):
         return [{"status": "review required"}]
+    try:
+        sanction = date.fromisoformat(when)
+    except (TypeError, ValueError):
+        return [{"status": "review required"}]
     if (country, lender, product) != (
         "IN",
         "commercial bank",
         "MSME term loan",
-    ) or date.fromisoformat(when) < date(2024, 10, 1):
+    ) or sanction < date(2024, 10, 1):
         return [{"status": "not applicable"}]
     if when < "2026-10-01" or result["review"] is None:
         return [{"status": "review required"}]
@@ -50,18 +54,3 @@ def evaluate(
             )
         )
     return checks
-
-
-def current_rules(data):
-    """Compare the complete evaluation with the currently installed demo pack."""
-    rules = data.get("rules", [])
-    if len(rules) != 3 or any(not rule.get("id") for rule in rules):
-        return False
-    when = data["docs"]["sanction"]["fields"]["date"]["value"]
-    active = evaluate(data["result"], when)
-    # Existing snapshots predate digests. Their recorded version and exact
-    # clause summaries still have to match the registered source.
-    return len(active) == len(rules) and all(
-        old == {key: current[key] for key in old if key in current}
-        for old, current in zip(rules, active)
-    )

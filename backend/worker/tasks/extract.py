@@ -1,14 +1,13 @@
 """One provider stage per lease. No SQL connection is held during external I/O."""
 
 import time
-from subprocess import SubprocessError
 from dataclasses import dataclass
 from hashlib import sha256
+from subprocess import SubprocessError
 
 from backend.api.app.core.settings import cfg
 from backend.packages.ai_gateway.sarvam import client
 from backend.packages.ai_gateway.schemas.documents import (
-    models,
     parse,
     read_lines,
     read_source,
@@ -41,12 +40,12 @@ def extract(row, p):
     except (OSError, ValueError, SubprocessError) as exc:
         if source_format == "pdf" or isinstance(exc, ProviderExtractionFailed):
             raise
-        return dict(
-            status="review",
-            fields={},
-            mode=cfg.mode,
-            error="Image could not be corroborated. Review the original scan.",
-        )
+        return {
+            "status": "review",
+            "fields": {},
+            "mode": cfg.mode,
+            "error": "Image could not be corroborated. Review the original scan.",
+        }
 
 
 def extract_source(row, p, source_format):
@@ -68,15 +67,19 @@ def extract_source(row, p, source_format):
             if source_format == "pdf"
             else read_lines(image_text(pdf, source_format), kind)
         )
-        if source is None:
-            return dict(status="review", fields={}, mode="live")
+        if (
+            source is None
+            or source[0]["loan"] != row["data"]["loan"]
+            or source[0]["currency"] != "INR"
+        ):
+            return {"status": "review", "fields": {}, "mode": "live"}
         started = time.time()
         if source_format == "pdf":
             ref = client.submit(pdf, source[0].keys(), operation=p["doc"])
         else:
             ref = client.submit(
                 pdf,
-                models[kind].model_fields.keys(),
+                source[0].keys(),
                 operation=p["doc"],
                 source_format=source_format,
             )

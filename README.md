@@ -43,6 +43,16 @@ MODE=live ACCESS_MODE=demo docker compose up --build --wait
 
 Live mode calls Sarvam for document extraction, evidence inspection, and optional speech. Set `LIVE_PAGES_PER_DAY` and `LIVE_REQUESTS_PER_DAY` to cap admitted pages and provider request attempts. Check actual usage in the Sarvam dashboard. [Live test record](docs/LIVE_RUN.md) · [Private setup and limits](docs/PRIVATE_PILOT.md#cost-and-failure-boundaries)
 
+## Try adaptive investigation locally
+
+Open a fresh **Disputed charges** case for each confirmed borrower reply.
+
+- **“I have the signed authorization.”** The borrower gets a scoped request for the record.
+- **“I did not agree.”** The analyst gets a request to check the lender’s evidence.
+- **“I received INR 900000.”** The borrower gets a receipt request. The discrepancy blocks credit proposals even if the receipt is unavailable.
+
+Check **Evidence plan** as an analyst to inspect the selected step and citations. The original arithmetic remains unchanged. See [routing, limits and rollback](docs/AGENT_WORKFLOWS.md).
+
 ## Walk through a case
 
 1. **Analyst** opens **Disputed charges**. In live mode, select **Extract 6 pages with Sarvam**. Once all six sources are ready, select **Run investigation**.
@@ -51,7 +61,12 @@ Live mode calls Sarvam for document extraction, evidence inspection, and optiona
 4. **Analyst** selects **Propose review task**. **Reviewer** opens the same case, records a reason, and approves. In local demo mode, use **Open as borrower** and **Open as reviewer** to switch roles when prompted.
 5. **Reviewer** checks for **Read-back verified** and downloads the **Report**. The verified task confirms the review assignment. The financial findings remain open for resolution.
 
-To demonstrate an adjustment, propose the ₹35,000 sandbox credit when the case allows it. With **timeout** under **Sandbox behaviour**, the worker checks the ledger after a simulated lost response. The expected result is one additional credit and total receipts of ₹9,90,000. Try **Matching terms** for a clean case or **Unreadable credit** for manual review. [Sample report](docs/SAMPLE_REPORT.html)
+In the local build, choose **Propose ₹10,000 credit** at step 4 to correct the fee in the sandbox. With **timeout** under **Sandbox behaviour**, the worker checks the ledger after a simulated lost response. The expected result is one additional credit and total receipts of ₹9,65,000. The ₹25,000 insurance charge stays open. Try **Matching terms** for a clean case or **Unreadable credit** for manual review. [Sample report](docs/SAMPLE_REPORT.html)
+
+### Resolve a finding locally
+
+- **Partial fee credit** — Enter ₹4,000.25 in **Fee allocation (INR)**. After approval and verified read-back, the analyst can propose the remaining ₹5,999.75. A reviewer can then open **Review fee finding**, inspect the linked sources and record a verified correction. Insurance stays open.
+- **Schedule only** — With the [synthetic catalog](docs/PRIVATE_PILOT.md#exercise-the-synthetic-catalog) mounted, open **Matching terms** and replace its repayment schedule with the generated `DEMO-MSME-002/schedule/35.pdf`. Investigate and confirm a borrower reply. As reviewer, compare the cited schedule to the sanctioned months, select **supported no action** and record why no payment is warranted. Close the case separately. No ledger credit is required.
 
 ## How it works
 
@@ -75,7 +90,8 @@ Use Python 3.12 and Node.js 22. From the project root, install the backend depen
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+ruff check .
 python -m pytest -q
 ```
 
@@ -94,6 +110,8 @@ npm test -- demo.spec.ts controls.spec.ts workspace.spec.ts
 
 Railway serves the Next.js frontend over HTTPS. The API and worker run as separate processes within one private backend service, backed by private PostgreSQL and an evidence bucket. The deployment runbook covers database roles, migrations, storage, auth, and health checks. [Railway runbook](docs/RAILWAY.md)
 
-The release verification passed 92 Python tests. Hosted Chromium checks verified repeat sign-in for all three roles. A separate live run extracted six synthetic documents, used Sarvam 105B to investigate, exercised Hindi and English speech with synthetic audio, and verified a reviewer-approved task and report download. [Release audit](docs/RELEASE_AUDIT.md)
+[Worker recovery](docs/AGENT_WORKFLOWS.md#durable-waits-and-recovery) covers restart-safe investigation results, evidence deadlines, billing pauses and uncertain sandbox operations.
+
+The hosted release baseline had 92 Python tests. The [Phase 7 audit](docs/RELEASE_AUDIT.md#v2-phase-7) records 188 local Python tests in each planner configuration and 15 Chromium workflows. See the [performance measurements](docs/V2_PHASE7_PERFORMANCE.md) for the 20-tenant replay workload. [Try the approved synthetic catalog](docs/PRIVATE_PILOT.md#exercise-the-synthetic-catalog). Existing installations need [migration 011](docs/DATABASE_SCHEMA.md#v2-phase-7) before starting the updated backend. Hosted Chromium checks verified repeat sign-in for all three roles. A separate live run extracted six synthetic documents, used Sarvam 105B to investigate, exercised Hindi and English speech with synthetic audio, and verified a reviewer-approved task and report download. [Release audit](docs/RELEASE_AUDIT.md)
 
 The hosted demo uses time-limited Railway trial credits. Physical microphone transcription, provider billing, and real-data use remain outside the verified scope. [Security boundaries](docs/SECURITY.md) · [Regulatory scope](docs/RULES.md)

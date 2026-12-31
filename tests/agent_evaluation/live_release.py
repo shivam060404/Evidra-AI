@@ -12,7 +12,6 @@ import httpx
 from backend.packages.ai_gateway.schemas.documents import normalize, read_source
 from datasets.generate import titles
 
-
 EXPECTED = {
     "clean": ("5400.00", "0.00", []),
     "disputed": ("8000.75", "999.75", ["rate", "months", "schedule", "residual"]),
@@ -94,7 +93,13 @@ def verify_case(client, fixtures, variant, receipt):
     receipt["result"] = data["result"]
     assert data["suggestion"]["model"] == "sarvam-105b"
     assert data["suggestion"]["tool"] == "inspect"
-    assert reviewed["status"] == "Review" and not data.get("question")
+    if variant == "disputed" and data.get("planner_mode") == "active":
+        assert reviewed["status"] == "AwaitingEvidence" and data["question"] in (
+            "terms",
+            "receipt",
+        )
+    else:
+        assert reviewed["status"] == "Review" and not data.get("question")
     result = data["result"]
     assert (result["deductions"], result["residual"], result["findings"]) == EXPECTED[
         variant
@@ -109,7 +114,7 @@ def verify_case(client, fixtures, variant, receipt):
     cited = set(data["suggestion"]["evidence"])
     assert cited <= linked and (not linked or cited)
     if variant == "disputed":
-        assert set(data["available_actions"]) == {"review_task"}
+        assert "adjustment" not in data.get("available_actions", [])
     else:
         assert data["available_actions"] == []
     blocked = post(

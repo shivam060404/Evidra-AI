@@ -1,5 +1,7 @@
 from base64 import b64encode
+
 from conftest import drain, investigated, post
+
 from backend.api.app.voice import routes
 from backend.packages.agents.orchestrator import graph
 
@@ -55,18 +57,18 @@ def test_confirm_only_once(client):
     d = row["data"]
     client.headers["x-role"] = "borrower"
     url = "investigations/" + d["run"] + "/clarifications"
-    body = dict(
-        case=row["id"],
-        version=row["version"],
-        text="मुझे 955000 रुपये मिले।",
-        language="hi-IN",
-        confirmed=True,
-    )
+    body = {
+        "case": row["id"],
+        "version": row["version"],
+        "text": "मुझे 955000 रुपये मिले।",
+        "language": "hi-IN",
+        "confirmed": True,
+    }
     for change in [
-        dict(confirmed=False),
-        dict(confirmed=1),
-        dict(text=" x "),
-        dict(recorded=True),
+        {"confirmed": False},
+        {"confirmed": 1},
+        {"text": " x "},
+        {"recorded": True},
     ]:
         assert post(client, url, **dict(body, **change)).status_code == 422
     headers = {"Idempotency-Key": "reply"}
@@ -86,17 +88,17 @@ def test_confirm_only_once(client):
 def test_voice_is_a_draft_only(monkeypatch):
     row = {
         "status": "AwaitingEvidence",
-        "data": dict(question="authorization", mode="live", messages=[]),
+        "data": {"question": "authorization", "mode": "live", "messages": []},
     }
-    monkeypatch.setattr(routes, "access", lambda *_: row)
     monkeypatch.setattr(routes.cfg, "mode", "live")
-    ctx = (None, None, None, "borrower")
-    from fastapi import HTTPException
     import pytest
+    from fastapi import HTTPException
 
     def send(audio, consent=True):
-        return routes.voice(
-            "case", routes.Voice(language="hi-IN", audio=audio, consent=consent), ctx
+        return routes.speech(
+            row,
+            routes.Voice(language="hi-IN", audio=audio, consent=consent),
+            "borrower",
         )
 
     valid = b64encode(b"\x1aE\xdf\xa3test").decode()
@@ -113,7 +115,7 @@ def test_voice_is_a_draft_only(monkeypatch):
         send(valid)
     assert exc.value.status_code == 502
     monkeypatch.setattr(routes, "transcribe", lambda *_: "हिन्दी जवाब")
-    assert send(valid) == dict(text="हिन्दी जवाब")
+    assert send(valid) == {"text": "हिन्दी जवाब"}
     assert not row["data"]["messages"]
     row["data"]["busy"] = "resume"
     with pytest.raises(HTTPException) as exc:

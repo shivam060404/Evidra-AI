@@ -14,7 +14,17 @@ class Settings(BaseSettings):
     )
     access_mode: Literal["demo", "private"] = "demo"
     live_pages_per_day: int = Field(default=30, ge=0, le=10000)
+    extraction_revision: str = Field(default="", max_length=128)
+    tenant_requests_per_day: int = Field(default=120, ge=0, le=100000)
     live_requests_per_day: int | None = Field(default=None, ge=0, le=100000)
+    planning_iterations: int = Field(default=8, ge=1, le=8)
+    planning_calls: int = Field(default=25, ge=5, le=25)
+    tenant_concurrency: int = Field(default=2, ge=1, le=32)
+    v2_layout: bool = True
+    planner_mode: Literal["off", "shadow", "active"] = "active"
+    fee_adjustments: bool = True
+    v2_shadow: bool = False
+    stage_timings: bool = True
     shared_http_limits: bool = False
     require_worker_ready: bool = False
     demo: bool = True

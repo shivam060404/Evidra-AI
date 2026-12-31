@@ -22,16 +22,16 @@ def run():
     result = parse(pdf, "kfs", ref, operation, "smoke")
     if result["status"] != "ready" or result["fields"]["fee"]["value"] != "10000.00":
         raise ValueError("Source verification failed")
-    return dict(
-        mode="live",
-        service="Document AI Extract",
-        duration_ms=result["elapsed_ms"],
-        usage=result["usage"],
-        fields={
+    return {
+        "mode": "live",
+        "service": "Document AI Extract",
+        "duration_ms": result["elapsed_ms"],
+        "usage": result["usage"],
+        "fields": {
             k: {name: f[name] for name in ("value", "page", "text", "confidence")}
             for k, f in result["fields"].items()
         },
-    )
+    }
 
 
 def main():

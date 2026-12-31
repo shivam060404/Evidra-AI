@@ -33,16 +33,16 @@ def lookup(locator, query="", conn=None):
                 text(
                     "SELECT to_tsvector('english',:p) @@ plainto_tsquery('english',:q)"
                 ),
-                dict(p=passage, q=query),
+                {"p": passage, "q": query},
             ):
                 return None
         elif query.lower() not in passage.lower():
             return None
-    return dict(
-        id=locator,
-        summary=passage,
-        url=pack["url"],
-        version=pack["version"],
-        source_digest=digest,
-        review_status=registered["review_status"],
-    )
+    return {
+        "id": locator,
+        "summary": passage,
+        "url": pack["url"],
+        "version": pack["version"],
+        "source_digest": digest,
+        "review_status": registered["review_status"],
+    }

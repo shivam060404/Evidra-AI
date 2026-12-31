@@ -1,7 +1,7 @@
 """Operator-only redacted status of durable work and observed provider usage."""
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from time import time
 
 from sqlalchemy import func
@@ -11,7 +11,7 @@ from backend.api.app.core.settings import cfg
 
 
 def status():
-    UTC_day = datetime.now(timezone.utc).date().isoformat()
+    UTC_day = datetime.now(UTC).date().isoformat()
     counts = Counter()
     expired_leases = 0
     started = time()

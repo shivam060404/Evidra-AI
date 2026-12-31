@@ -10,30 +10,30 @@ from backend.packages.ai_gateway.schemas import documents
 @pytest.fixture
 def provider(monkeypatch):
     monkeypatch.setattr(documents.cfg, "mode", "live")
-    fields = dict(
-        loan="DEMO-MSME-001",
-        date="2026-12-01",
-        currency="INR",
-        rate="11.50%",
-        months="36",
-        fee="10000",
-    )
+    fields = {
+        "loan": "DEMO-MSME-001",
+        "date": "2026-12-01",
+        "currency": "INR",
+        "rate": "11.50%",
+        "months": "36",
+        "fee": "10000",
+    }
     annotations = {
-        k: dict(confidence=0.97, sources=[dict(page_num=1, filename="source.pdf")])
+        k: {"confidence": 0.97, "sources": [{"page_num": 1, "filename": "source.pdf"}]}
         for k in fields
     }
-    response = dict(
-        result=fields,
-        annotations=annotations,
-        usage=dict(
-            pages_total=1,
-            pages_processed=1,
-            pages_succeeded=1,
-            pages_failed=0,
-            private="omit",
-        ),
-        job_id="synthetic",
-    )
+    response = {
+        "result": fields,
+        "annotations": annotations,
+        "usage": {
+            "pages_total": 1,
+            "pages_processed": 1,
+            "pages_succeeded": 1,
+            "pages_failed": 0,
+            "private": "omit",
+        },
+        "job_id": "synthetic",
+    }
     calls = []
 
     def send(path, method="POST", **kwargs):
@@ -54,12 +54,15 @@ def provider(monkeypatch):
 
 
 def test_one_page_redaction(provider):
-    response, calls = provider
+    _response, calls = provider
     summary = smoke.run()
     assert summary["fields"]["loan"]["value"] == "DEMO-MSME-001"
-    assert summary["fields"]["fee"] == dict(
-        value="10000.00", confidence=0.97, page=1, text="Fee: 10,000.00"
-    )
+    assert summary["fields"]["fee"] == {
+        "value": "10000.00",
+        "confidence": 0.97,
+        "page": 1,
+        "text": "Fee: 10,000.00",
+    }
     assert "omit" not in json.dumps(summary) and "job_id" not in summary
     assert len(calls) == 1
     smoke.run()

@@ -16,13 +16,16 @@ def export():
         )
         from fastapi.testclient import TestClient
 
-        from backend.api.app.core.db import engine, meta, uid
+        from backend.api.app.core.db import uid
         from backend.api.app.main import app
         from backend.packages.integrations import storage
         from backend.worker.worker import tick
 
         storage.local_objects = Path(directory)
-        meta.create_all(engine)
+        from alembic import command as migrations
+        from alembic.config import Config
+
+        migrations.upgrade(Config("alembic.ini"), "head")
         with TestClient(app, base_url="http://testserver/api/v1/") as x:
             x.headers.update({"x-role": "analyst", "x-bank": "Aster Bank"})
 
@@ -54,7 +57,12 @@ def export():
                 confirmed=True,
             )
             x.headers["x-role"] = "analyst"
-            row = command(path + "/actions", kind="adjustment", fault="timeout")
+            row = command(
+                path + "/proposals",
+                kind="adjustment",
+                allocations={"fee": "10000.00"},
+                fault="timeout",
+            )
             action = row["data"]["actions"][0]
             x.headers["x-role"] = "reviewer"
             row = command(
@@ -62,21 +70,33 @@ def export():
                 case=cid,
                 digest=action["digest"],
                 decision="approve",
-                reason="Synthetic reviewer authorizes both components for the sandbox exercise.",
+                reason="Synthetic reviewer authorizes only the fee variance for the sandbox exercise.",
             )
-            if row["status"] != "Verified":
+            if row["data"]["actions"][0]["status"] != "verified":
                 raise RuntimeError("Unverified outcome")
-            row = command(
-                path + "/closure",
-                dispositions=dict(
-                    fee="INR 10,000 covered by verified credit.",
-                    insurance="INR 25,000 covered by verified credit. Consent remains unconfirmed.",
+            for finding, outcome, reason in [
+                (
+                    "fee",
+                    "verified_correction",
+                    "Read-back confirms the INR 10,000 fee difference.",
                 ),
-                reason="Both components reconciled to the original receipt and the separate adjustment.",
-            )
+                (
+                    "insurance",
+                    "open_escalation",
+                    "The premium deduction is documented. Obtain independent lender authorization evidence.",
+                ),
+            ]:
+                row = command(
+                    f"findings/{finding}/dispositions",
+                    case=cid,
+                    snapshot=row["data"]["snapshot"],
+                    facts=row["data"]["finding_options"][finding]["facts"],
+                    outcome=outcome,
+                    reason=reason,
+                )
             report = x.get(path + "/report?version=" + str(row["version"]))
             report.raise_for_status()
-            if row["status"] != "Closed" or "990000.00" not in report.text:
+            if row["status"] != "Review" or "965000.00" not in report.text:
                 raise RuntimeError("Report incomplete")
             Path("docs/SAMPLE_REPORT.html").write_bytes(report.content)
 

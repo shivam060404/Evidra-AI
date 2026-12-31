@@ -1,6 +1,15 @@
-[tool.pytest.ini_options]
-asyncio_default_fixture_loop_scope = "function"
 [tool.ruff]
-exclude = [".npm",".venv","frontend"]
+required-version = "==0.17.8"
+exclude = [".npm", ".venv", "frontend"]
+
+[tool.ruff.lint]
+# Retain the entire pinned default profile, explicitly require baseline checks.
+extend-select = ["E4", "E7", "E9", "F", "B008", "BLE001", "C408", "I001", "LOG015", "RUF059", "SIM102", "SIM117", "UP017", "FURB167"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI resolves this dependency marker per request.
+extend-immutable-calls = ["fastapi.Depends"]
+
 [tool.ruff.lint.per-file-ignores]
+# Install the isolated SQLite environment before importing application modules.
 "tests/conftest.py" = ["E402"]

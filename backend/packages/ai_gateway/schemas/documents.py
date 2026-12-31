@@ -52,17 +52,27 @@ class Schedule(Base):
     instalments: str
 
 
-models = dict(
-    sanction=Sanction,
-    kfs=KFS,
-    agreement=Agreement,
-    insurance=Insurance,
-    statement=Statement,
-    schedule=Schedule,
-)
+models = {
+    "sanction": Sanction,
+    "kfs": KFS,
+    "agreement": Agreement,
+    "insurance": Insurance,
+    "statement": Statement,
+    "schedule": Schedule,
+}
+
+
+V2_HEADER = "EVIDRA SYNTHETIC / 2"
+EXTRA = {"kfs": "disclosure", "agreement": "amendment", "schedule": "frequency"}
 
 
 def normalize(k, v):
+    if k == "disclosure":
+        return "NONE" if v == "NONE" else normalize("premium", v)
+    if k == "frequency" and v not in {"Monthly", "Quarterly", "Weekly"}:
+        raise ValueError("Unknown repayment frequency")
+    if k == "amendment" and not re.fullmatch(r"NONE|AMD-[0-9]{1,12}", v):
+        raise ValueError("Invalid amendment reference")
     if k in ("principal", "credit", "premium", "fee", "rate"):
         if k == "rate":
             if not v.endswith("%"):
@@ -126,6 +136,24 @@ def read_source(pdf, kind):
 
 
 def read_lines(lines, kind):
+    if any(line.startswith("EVIDRA SYNTHETIC") for line in lines):
+        if (
+            not cfg.v2_layout
+            or lines[:2] != [V2_HEADER, titles[kind]]
+            or lines[-1] != "END RECORD"
+        ):
+            return None
+        keys = list(models[kind].model_fields)
+        if kind in EXTRA:
+            keys.append(EXTRA[kind])
+        labels = {key.title(): key for key in keys}
+        values = {}
+        for line in lines[2:-1]:
+            label, sep, value = line.partition(" = ")
+            if not sep or label not in labels or labels[label] in values:
+                return None
+            values[labels[label]] = value
+        return {key: values.get(key, "") for key in keys}, lines
     if titles[kind] not in lines:
         return None
     model = models[kind]
@@ -151,29 +179,33 @@ def parse(pdf, kind, loan, docid, actor, *, provider=None, source_format="pdf"):
 
         source = read_lines(image_text(pdf, source_format), kind)
     if source is None:
-        return dict(status="review", fields={})
+        return {"status": "review", "fields": {}}
     raw, lines = source
+    layout = 2 if lines[0] == V2_HEADER else 1
     live = cfg.mode == "live"
     usage = {}
     if live:
-        res = (provider or extract)(
-            pdf, models[kind].model_fields.keys(), operation=docid
-        )
+        res = (provider or extract)(pdf, raw.keys(), operation=docid)
         if not isinstance(res, dict):
             raise ValueError("Missing extraction")
         usage = check_usage(res)
     fields = {}
     for k, v in raw.items():
-        line = f"{k.title()}: {v}"
+        line = k.title() + (" = " if layout == 2 else ": ") + v
         confidence = None
         try:
             val = normalize(k, v)
-            if live:
+            local = "readable"
+        except ValueError:
+            val = None
+            local = "unreadable" if line in lines else "unknown"
+        provider_state = "not_requested"
+        if live:
+            try:
                 annotation = Annotation.model_validate(res["annotations"][k])
                 result = res["result"][k]
                 if (
                     not isinstance(result, str)
-                    or normalize(k, result) != val
                     or annotation.confidence <= 0
                     or any(
                         s.page_num != 1 or s.filename != f"source.{source_format}"
@@ -181,28 +213,42 @@ def parse(pdf, kind, loan, docid, actor, *, provider=None, source_format="pdf"):
                     )
                 ):
                     raise ValueError("Unsupported citation")
-                confidence = annotation.confidence
-        except (ValueError, KeyError, TypeError):
-            val = None
-        fields[k] = dict(
-            id=docid + "." + k,
-            page=1,
-            version=1,
-            text=line if line in lines else None,
-            value=val,
-            actor=actor,
-            origin="extracted",
-            confidence=confidence,
-        )
+                candidate = normalize(k, result)
+                if val is None:
+                    provider_state = "uncorroborated"
+                elif candidate != val:
+                    provider_state = "contradictory"
+                    val = None
+                else:
+                    provider_state = "matched"
+                    confidence = annotation.confidence
+            except (ValueError, KeyError, TypeError):
+                provider_state = "unverified"
+                val = None
+        fields[k] = {
+            "id": docid + "." + k,
+            "local": local,
+            "provider": provider_state,
+            "page": 1,
+            "version": 1,
+            "fact_revision": 1,
+            "text": line if line in lines else None,
+            "value": val,
+            "actor": actor,
+            "origin": "extracted",
+            "confidence": confidence,
+        }
     ok = (
         raw["loan"] == loan
         and raw["currency"] == "INR"
         and all(f["value"] is not None for f in fields.values())
     )
-    return dict(
-        status="ready" if ok else "review",
-        fields=fields,
-        usage=usage,
-        mode=cfg.mode,
-        elapsed_ms=round((time.monotonic() - started) * 1000),
-    )
+    return {
+        "status": "ready" if ok else "review",
+        "format_version": layout,
+        "local_method": "pdf_text" if source_format == "pdf" else "tesseract",
+        "fields": fields,
+        "usage": usage,
+        "mode": cfg.mode,
+        "elapsed_ms": round((time.monotonic() - started) * 1000),
+    }

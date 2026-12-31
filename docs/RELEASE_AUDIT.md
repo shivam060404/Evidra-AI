@@ -1,5 +1,158 @@
 # Evidra AI · release audit
 
+## V2 Phase 7
+
+**31 December 2026 · Local synthetic replay**. [Run manifest](V2_PHASE7_MANIFEST.json) · [Measurements](V2_PHASE7_PERFORMANCE.md) · [Migration](DATABASE_SCHEMA.md#v2-phase-7) · [Cursor contract](API_CONTRACTS.md#phase-7-polling)
+
+| Check | Verified result |
+|---|---|
+| Active planner with shadow projection | 188 passed in 34.29 s |
+| Shadow planner without projection | 188 passed in 33.18 s |
+| Production Docker build and Chromium | 13 demo workflows in 1.3 min, one ten-minute virtual traffic test in 17.4 s and one private three-role test in 9.0 s |
+| PostgreSQL and MinIO | Revision 011 preserved all 60 baseline report payloads. All 180 role render comparisons passed. Application and worker roles passed tenant isolation, report part and quota checks. Each role compared 20 projected snapshots |
+| Recovery | Orphan cleanup, stale upload rejection, stale speech draft rejection, quota rollback and same-document recovery passed. A changed schema forced recomputation |
+| Quality | TypeScript, Ruff lint and format, and git whitespace checks passed. Both Python configurations emitted a Starlette test client deprecation warning |
+
+The 20-tenant unchanged detail cycle measured 67.28 ms p95 compared with 338.16 ms before. All 1,200 paired refresh cycles completed without failed reads. PostgreSQL report data column size decreased by 33.8%. Results apply to local replay. Provider calls, public deployment, hosted database migrations and financial transfers were excluded.
+
+## V2 Phase 6
+
+**31 December 2026 · Local synthetic replay**. [Manifest](V2_PHASE6_MANIFEST.json) · [Upgrade](DATABASE_SCHEMA.md#v2-phase-6) · [Operator recovery](AGENT_WORKFLOWS.md#operator-recovery) · [Regression scenarios](../tests/integration/test_phase6.py)
+
+| Check | Recorded result |
+|---|---|
+| Active planner with shadow projection | 179 passed in 28.01 s |
+| Shadow planner without projection | 179 passed in 27.71 s |
+| Docker Chromium with PostgreSQL and MinIO | 12 demo workflows in 1.7 min and one private three-role workflow in 12.8 s |
+| Upgrade 009 to 010 | A registered pending request received one active deadline. The seeded report retained its SHA-256 digest |
+| PostgreSQL roles | Both roles passed permission and isolation checks and compared 19 snapshots each. Concurrent commands and retries passed. A rolled-back worker test escalated once and verified another tenant could see neither the deadline nor step outputs |
+| Quality | TypeScript, Ruff lint, formatting and whitespace checks passed. Both pytest runs emitted a Starlette test client deprecation warning |
+
+The seven-day scenario used a virtual clock for evidence and approval expiry. A Hindi denial led to a lender request that survived worker restart and agreement replacement. The replacement invalidated the pending proposal. A late reply returned 409 and preserved the historical answer. The lender request escalated once. The reviewer authorized the supported fee only. Dispatch lost its response on day six and a fresh worker verified the single ₹10,000 credit on day seven. Receipts totaled ₹9,65,000 and ₹25,000 remained open. A second fixture replaced the disclosure and removed the fee discrepancy. Another credit was refused.
+
+The [index experiment](../tests/integration/check_due.sql) loaded 50,000 synthetic rows per temporary table. Under EXPLAIN ANALYZE, the due job filter went from 3.854 ms to 0.115 ms and the timer filter from 2.647 ms to 0.098 ms. Both switched from sequential scans to bitmap index scans. These are single local observations. Tenant enumeration still needs measurement at scale.
+
+Provider loss, HTTP 402 and budget exhaustion were injected locally. No live provider calls, real transfers, hosted migration or deployment occurred. The browser build covered replay. The final budget-exhaustion exception path was verified in Python. External alert delivery, provider-side idempotency and live recovery remain unverified.
+
+## V2 Phase 5
+
+**31 December 2026 · Local replay and simulated ledger**. [Run manifest](V2_PHASE5_MANIFEST.json) · [Database and recovery](DATABASE_SCHEMA.md#v2-phase-5) · [API contract](API_CONTRACTS.md#phase-5-resolution) · [Generated report](SAMPLE_REPORT.html)
+
+| Check | Result |
+|---|---|
+| Active planner with evidence projection | 167 tests passed in 33.92 s |
+| Shadow planner without projection | 167 tests passed in 34.30 s |
+| Chromium on the production Docker build | 12 demo workflows passed in 1.7 min. One private three-role workflow passed in 10.6 s |
+| PostgreSQL and MinIO | Revision 008 to 009 preserved the checksum of one seeded report. Both roles passed grants and tenant isolation checks and compared 19 projected snapshots each |
+| Concurrency | Concurrent creation, cross-case key reuse, conflicting revisions and retry passed on PostgreSQL. The competing allocation regression used SQLite with sequential worker ticks |
+| Quality | TypeScript, Ruff lint and formatting, and git whitespace checks passed. Both Python runs reported a Starlette test client deprecation warning |
+
+The split-credit regression verified ₹4,000.25 after a lost response and ₹5,999.75 after a second approval. The original ₹9,55,000 receipt and both credits totaled ₹9,65,000. The fee could be resolved independently. Insurance remained open. The browser separately tested a lost response, split credits and a 35-instalment schedule against a 36-month sanction. The schedule-only case closed with a cited reviewer rationale and zero credit.
+
+Negative tests covered invalid amounts, unsupported findings, duplicate proposals, wrong-role approval, expired dispatch, mismatched approval digest, pending tasks, unresolved verification, changed earlier entries and unrelated citations. Replacement evidence required a fresh disposition before closure. The first schedule test used an unrelated credit amount in its stock borrower answer. Replacing it with a schedule-specific answer isolated the intended discrepancy.
+
+All documents were synthetic. No live Sarvam requests, real transfers, hosted migrations or external deployment were performed. Only the supported fee variance is eligible for credit. Independent compliance approval and real-provider testing remain separate release gates.
+
+## V2 Phase 4
+
+**31 December 2026 · Local replay only**. [Run manifest](V2_PHASE4_MANIFEST.json) · [Migration](DATABASE_SCHEMA.md#v2-phase-4) · [Requests](API_CONTRACTS.md#phase-4-evidence-requests) · [Sample report](SAMPLE_REPORT.html)
+
+The original policy routed a denial, document offer and isolated residual to review. Shadow comparison on the same synthetic evidence selected lender evidence, a scoped signed-record request and a receipt request respectively. No extra questions or sandbox operations were issued by shadow mode. After that comparison, active routing became the default for new local runs.
+
+| Verification | Observed result |
+|---|---|
+| Python | 157 passed in 29.03 s with active planner and projection on. 157 passed in 26.59 s with shadow planner and projection off. Both runs included explicit mode-specific tests. One Starlette test client deprecation warning per run |
+| PostgreSQL 16 | Migration 007 to 008 preserved a minimal seeded report with identical JSON text checksum. Both restricted roles passed privilege and isolation checks. Each compared 29 projected snapshots accumulated across browser runs |
+| Commands | Concurrent creation, conflicting revisions, cross-case key reuse and retry passed |
+| Browser | Production Next.js build, 10 demo Chromium scenarios in 1.3 min and one three-role private Chromium workflow in 12.5 s passed with FastAPI, worker, PostgreSQL and MinIO |
+| Tooling | TypeScript, Ruff lint, formatting and git whitespace checks passed |
+
+The first browser run of the reported-credit scenario missed a number followed by a sentence period. The rebuilt app requested a receipt and kept adjustment blocked after the borrower reported no receipt. Tests also caught negated offers and a corrected premium triggering an unsupported request. The regression suite covers all three defects, stale request generations, repeated replies, source citations and a simulated model outage.
+
+The planner reuses the initial inspection and interprets confirmed text with bounded Hindi and English patterns. It does not establish consent or clear a disputed receipt. Unrecognized testimony needs staff review. No external lender contact, live Sarvam calls, physical microphone capture, paid services or public deployment occurred. This evidence does not establish live model accuracy or provider latency.
+
+## V2 Phase 3
+
+**31 December 2026 · Local replay and simulated ledger**. [Run manifest](V2_PHASE3_MANIFEST.json) · [Schema and rollback](DATABASE_SCHEMA.md#v2-phase-3) · [Generated report](SAMPLE_REPORT.html)
+
+The initial regression tests reproduced a missing remedy amount and an approved action that still executed after policy drift. Both now pass. The disputed case remains in Review after the fee credit. A separate fee-only case closes after verification and reviewer disposition.
+
+| Evidence | Result |
+|---|---|
+| Python with V2_SHADOW enabled and disabled | 135 passed each, 21.33 s and 22.71 s. One Starlette test client deprecation warning per run |
+| Clean synthetic ₹5,10,200 | Zero residual and no findings |
+| Synthetic ₹6,40,000.75 | Rate, tenure, monthly schedule and residual findings. ₹999.75 signed residual and no adjustment |
+| Standard dispute | ₹9,55,000 original credit, ₹45,000 itemized deductions, zero residual, ₹35,000 flagged. One ₹10,000 fee credit after timeout, ₹9,65,000 total receipts and ₹25,000 insurance still open |
+| Safety | Incomplete evidence, out-of-scope releases, missing source, stale admission, dispatch pause, shared components and historical report retrieval tested |
+| PostgreSQL 16 | Seeded a minimal report at revision 006. Revision 007 retained one row and identical SHA-256 of its JSON text. Both runtime roles passed grant and isolation checks and compared 12 projected snapshots each. Concurrent command rehearsal passed |
+| Frontend | TypeScript and production Docker build passed. Eight Chromium demo tests passed in 1 minute and one private three-context workflow passed in 10.2 s |
+| Quality | Ruff check, format check and git diff whitespace checks passed |
+
+The generated evaluation schedule supplies explicit monthly frequency. Earlier layouts without frequency yield insufficient evidence for the monthly comparison. The synthetic scope is limited to Indian commercial bank MSME term loans. The pack summarizes [RBI directions, paragraph 348](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13140) for review. A case approval cannot approve an institutional policy release. No independent sign-off or signed manifest was supplied. Institutional execution stays disabled.
+
+This run made zero live Sarvam calls and exercised no hosted deployment, physical microphone or non-Chromium browser. Historical hosted results below belong to earlier revisions.
+
+## V2 Phase 1
+
+**31 December 2026 · MOD-01/02/14 · Local engineering verification**. Base commit `1f6b68172fdf14503f8a6f7aba359b64541ce798` plus local Phase 0 and 1 changes. [Replay manifest](V2_PHASE1_MANIFEST.json) · [Schema and recovery](DATABASE_SCHEMA.md#v2-phase-1) · [Comparison endpoint](API_CONTRACTS.md#shadow-comparison)
+
+| Gate | Observed result |
+|---|---|
+| Regression and lint | `V2_SHADOW=false python -m pytest -q` passed 109 tests in 17.92 s. The same suite with the switch on passed 109 in 15.68 s. One upstream deprecation warning remains. Ruff, TypeScript and the Compose production web build passed. |
+| Migration | Generated a timeout case on the original V1 Docker image under 005. Upgraded the same isolated PostgreSQL database through Alembic 006. The existing case retained V1. A second empty PostgreSQL install reached 006 with all four RLS policies and the engine check constraint. |
+| Recovery | Separate worker invocations with a one-snapshot limit, then two unrestricted passes, inserted 1, 1 and 0 snapshots. The SHA-256 digest of the nine original ordered report records was unchanged. A forced comparison failure in SQLite rolled back only the projection. |
+| Access and parity | Both restricted roles passed check_postgres.py and compared 14 snapshots containing 476 fields, 25 finding revisions and 72 evidence links. PostgreSQL denied unscoped cross-tenant access, foreign tenant writes, engine edits and mismatched case references. SQLite now enforces the same composite foreign keys. |
+| Command races | check_commands.py sent parallel HTTP requests. Identical creations returned one case ID. Reusing a key across two cases accepted one command. Competing edits accepted one revision and returned 409 for the other. Retrying the winner preserved its version. Assigned staff saw a match. Borrower and foreign tenant reads returned 404. |
+| Chromium | Seven replay demo workflows passed in 52.9 s, including replacement and sandbox failure paths. A separate three-context private workflow passed in 10.2 s using PostgreSQL, MinIO, the API and the worker. |
+
+**Rollback rehearsal**. After confirming zero pending or leased jobs, the original `evidra-rollback:1f6b681` API and worker completed the lost-response Chromium scenario against schema 006 in 11.1 s. The updated worker then projected the two additional snapshots. Both database roles compared all 16 successfully. The temporary stacks were removed.
+
+**Scope**. V1 remains the only decision and dispatch engine. The optional projection is disabled by default. The new code lives in core/commands.py, core/db.py, evidence/projection.py, evidence/revision.py, evidence/routes.py and the worker. The bootstrap excludes later schema objects. The [CI workflow](../.github/workflows/check.yml) runs the command and role scripts in disposable replay. These results are local. No Railway database was changed, hosted CI run observed or live Sarvam inference requested.
+
+## V2 Phase 2
+
+**31 December 2026 · MOD-03/04/05 · Local synthetic verification**. Base commit `1f6b68172fdf14503f8a6f7aba359b64541ce798` plus uncommitted work through Phase 2. [Run manifest](V2_PHASE2_MANIFEST.json) · [Evidence scope](API_CONTRACTS.md#evidence-scope) · [Catalog and rollback](PRIVATE_PILOT.md#exercise-the-synthetic-catalog)
+
+| Gate | Observed result |
+|---|---|
+| Python | `V2_SHADOW=true python -m pytest -q` passed 128 tests in 20.57 s. The same suite with shadow writes off passed 128 in 20.35 s. One upstream deprecation warning remains. The count replaces one baseline characterization with 20 evidence tests. |
+| Citation and disclosure | The validator rejected fee-only, loan-ID-only, schedule-only and stale references for an authorization question. Legacy KFS disclosure remained unknown. The second layout covered explicit absence, unreadable values, unknown fields, matching amounts and contradictory amounts. A legacy waiting case resumed. |
+| Extraction | Real local PDF text extraction and Tesseract JPEG and PNG checks passed. Synthetic provider transports exercised disagreement and unsupported citations. No new live provider execution or billing measurement. |
+| Browser | TypeScript, Ruff and the Compose production build passed. Eight Chromium demo tests passed in about one minute with PostgreSQL, MinIO and a verified read-only API mount. Tested quarantine, archived page preview, original download, correction reason, second-layout KFS and an approved borrower attachment. The separate private three-role test passed in 10.6 s without a catalog. The upload control was absent and the typed Hindi reply worked. |
+| Database | Concurrent command tests passed. Both restricted roles compared all 16 final snapshots successfully. Schema remains 006. The disposable stack was removed. |
+
+**Release boundary**. Server-side evidence locators, constrained tool validation, source parser, extraction worker, case capabilities, reports and Next.js evidence views changed together. Stage diagnostics retain the layout, local method and per-field validation states. An operator can disable the second layout using V2_LAYOUT after draining jobs and remove the catalog mount. Keep the compatible worker for outstanding investigations. No Railway change, hosted CI run, unrestricted document validation or independent compliance approval occurred.
+
+## V2 Phase 0
+
+**31 December 2026 · MOD-17/18 · Engineering baseline**. The original checkout matched the plan at `1f6b68172fdf14503f8a6f7aba359b64541ce798`. The measurements below include local Phase 0 edits. No migration, financial policy change, live provider call or deployment was needed. [Local replay manifest](V2_PHASE0_MANIFEST.json) records the direct dependencies, lockfile digest and platform. A null deployment revision means no runtime revision was supplied.
+
+| Gate | Evidence | Outcome |
+|---|---|---|
+| Python replay | Python 3.12.9, macOS arm64, SQLite, isolated files, `python -m pytest -q` | Before edits 92 passed in 11.40 s. After edits 101 passed in 15.54 s. One upstream Starlette/AnyIO deprecation warning remains. |
+| Agent evaluation | `python -m pytest -q tests/agent_evaluation -s` | 10 passed in 0.82 s, included above. Single disputed, clean and ambiguous runs extracted 34 fields each in 70, 58 and 59 ms through investigation. Fixture replay only. |
+| Static checks | `ruff check .`, `npm ci`, `npm run check`, `sh setup-pdf.sh`, `npm run build` | Passed with Ruff 0.17.8, Node 22.23.1, TypeScript 5.9.3 and Next.js 16.5.3. |
+| PostgreSQL and MinIO | Disposable Compose stack, query of alembic_version and both check_postgres.py invocations in [CI](../.github/workflows/check.yml) | PostgreSQL 16.14, installed revision 005 matches source. Both appuser and workeruser passed permission and tenant checks. |
+| Chromium demo | `npm test -- demo.spec.ts controls.spec.ts workspace.spec.ts replacement.spec.ts` | 7 passed in 53.1 s including lost response, incorrect read-back, replacement provenance and mobile layout. |
+| Chromium private | `npm test -- private.spec.ts` with disposable invitations | 1 passed in 12.6 s, three separate contexts, verified review task. |
+| Hosted service | Read-only Railway deployment metadata, allowlisted settings and HTTPS GET / | HTTP 200. Backend 867db5a3-4ad5-4466-81fe-c3df9ff4de9e at the baseline commit. Web a42ae0a5-ac51-43ef-8344-7babb76122e2 had no commit metadata. Postgres ddedefe9-e89a-494d-bbf8-6ede1034c9a7. All reported SUCCESS. |
+| Live and external checks | Railway private access, live mode, 12 pages and 60 attempts per UTC day | No fresh inference, microphone, billing measurement or hosted authenticated workflow. No SSH key registered to query hosted schema or package versions. The source head is 005. GitHub-hosted CI remains unrun for these edits. |
+
+**Nine additional tests** cover four existing limitations and five observability, identity and rate-limit checks. The expanded suite initially exhausted the shared TestClient session window. Each test now starts with its own in-memory counters. The 91st admission remains blocked within one window and access resumes at 60 seconds.
+
+| V1 characterization | Owning phase for changing the assertion |
+|---|---|
+| The inspection tool accepts a fee citation for insurance authorization. | 2, require claim-specific evidence |
+| An offer of signed authorization and a denial both route to staff review without a follow-up. | 4, route on confirmed meaning |
+| A lone INR 999.75 residual reaches review without requesting a receipt. | 4, request the missing source |
+| A schedule-only discrepancy gets HTTP 409 on closure without a verified adjustment. | 5, allow supported non-monetary disposition |
+
+**Lint inventory**. The original 177 findings were 121 C408 dictionary constructors, 23 B008 FastAPI dependency markers, 11 I001 imports, 9 RUF059 unused bindings, 3 BLE001 broad catches, 3 UP017 UTC aliases, 3 FURB167 regex aliases, 2 LOG015 root logger calls, 1 SIM102 nested conditional and 1 SIM117 nested context manager. Fixed 151. The full pinned default profile remains enabled. Only FastAPI Depends is exempted from B008. Three inline BLE001 exceptions preserve speech error redaction and worker recovery at the preparation and transaction boundaries. The pre-existing conftest E402 exception allows setup before imports.
+
+**Trace evidence**. A server-generated X-Trace-Id ties a POST to queued jobs, child jobs and provider request logs. A sample of 43 worker stages matched HTTP traces across separate containers. One investigation took 14.8 ms for HTTP handling, 994 ms waiting and 33.38 ms in the worker. A separate approval shared its trace across admission, dispatch and verification. Timings describe samples only. Logs omit request text, case identifiers, cookies and provider bodies. Set STAGE_TIMINGS=false on both processes to disable new stage logs.
+
+**Reproduce and roll back**. Follow [the check workflow](../.github/workflows/check.yml) in a disposable checkout. Generate the local manifest with `MODE=replay ACCESS_MODE=demo DATABASE_URL=sqlite:// python -m infrastructure.monitoring.manifest`. The manifest reports the source migration head. CI checks the running database separately and exports redacted results. Runtime identity uses Railway metadata or EVIDRA_REVISION for a known build. The local arm64 backend rollback image `evidra-rollback:1f6b681` was built from the clean Git archive with infrastructure/docker/api.Dockerfile, image ID `sha256:4015056e26252a19757b4a9ad802438c8cfa93a54285f8d708c38ec175c72023`. Drain work before switching both processes back. Existing job JSON tolerates the extra trace fields. No downgrade required. The local image was neither published nor rehearsed on Railway.
+
 ## Independent evaluation · 27 December 2026
 
 **Release decision** — The private synthetic workflow passed the local PostgreSQL and MinIO rehearsal with new amounts. Public deployment and current live provider verification are blocked.

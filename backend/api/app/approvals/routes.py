@@ -13,6 +13,8 @@ from ..core.http import Edit, api, auth, write
 
 
 class Proposal(Edit):
+    currency: Literal["INR"] = "INR"
+    allocations: dict[str, str] | None = None
     kind: Literal["adjustment", "review_task"]
     fault: Literal["normal", "delayed", "rejected", "timeout", "incorrect"] = "normal"
 
@@ -20,11 +22,18 @@ class Proposal(Edit):
 @api.post("/cases/{cid}/actions")
 def proposal(cid: str, body: Proposal, ctx=Depends(auth)):
     def add(c, row, a):
-        x = propose(c, row, a, body.kind, body.fault)
+        x = propose(c, row, a, body.kind, body.fault, body.allocations)
         save(c, row, a, "Sandbox proposal", action=x["id"], policy=x["policy"])
-        return dict(id=cid, action=x["id"])
+        return {"id": cid, "action": x["id"]}
 
     return write(ctx, cid, body, ["analyst"], add)
+
+
+@api.post("/cases/{cid}/proposals")
+def allocated_proposal(cid: str, body: Proposal, ctx=Depends(auth)):
+    if body.kind == "adjustment" and not body.allocations:
+        raise HTTPException(422, "Specify an allocation")
+    return proposal(cid, body, ctx)
 
 
 class Decision(Edit):
@@ -50,8 +59,15 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
             or authorize("decide", "reviewer", row["status"]) != "ALLOW"
         ):
             raise HTTPException(409, "Invalid proposal")
-        if body.decision == "approve" and not source_valid(x["payload"], d):
-            raise HTTPException(409, "Rule source changed. Review the evidence again.")
+        if body.decision == "approve" and (
+            x["payload"].get("proposer") != x["proposer"]
+            or x["payload"].get("expires", 0) <= time.time()
+            or not source_valid(c, x["payload"], row)
+        ):
+            raise HTTPException(
+                409,
+                "Proposal expired or evidence, policy or available balance changed.",
+            )
         if body.decision == "request" and d.get("clarification_counts", {}).get(
             "reviewer", 0
         ):
@@ -61,7 +77,7 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
         decision = dict(
             **body.model_dump(),
             reviewer=a,
-            expires=time.time() + 900,
+            expires=x["payload"].get("expires", 0),
             payload=x["payload"],
         )
         c.execute(
@@ -81,10 +97,13 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
             enqueue(c, row, "admit", action=key)
         if body.decision == "request":
             open_question(d, "reviewer", REVIEWER)
+            from ..investigations.records import register
+
+            register(c, row, d)
             d["owner"] = "borrower"
             d["next"] = "reviewer"
             row["status"] = "AwaitingEvidence"
         save(c, row, a, "Reviewer " + body.decision, action=key)
-        return dict(id=row["id"], status=x["status"])
+        return {"id": row["id"], "status": x["status"]}
 
     return write(ctx, body.case, body, ["reviewer"], record)

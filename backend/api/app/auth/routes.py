@@ -43,12 +43,12 @@ def session_cookie(res, token):
 
 def private_session(c, token):
     who = identity(c, token)
-    return dict(
-        private=True,
-        mode=cfg.mode,
-        role=who.role if who else None,
-        tenants=[who.name] if who else [],
-    )
+    return {
+        "private": True,
+        "mode": cfg.mode,
+        "role": who.role if who else None,
+        "tenants": [who.name] if who else [],
+    }
 
 
 @api.post("/session/login")
@@ -164,7 +164,7 @@ def session(req: Request, res: Response, reset: bool = False):
             .all()
         )
         if rows and not reset:
-            return dict(tenants=[r.name for r in rows], mode=cfg.mode)
+            return {"tenants": [r.name for r in rows], "mode": cfg.mode}
         if rows:
             insert = pg_insert if c.dialect.name == "postgresql" else sqlite_insert
             c.execute(
@@ -192,4 +192,4 @@ def session(req: Request, res: Response, reset: bool = False):
         samesite="strict",
         secure=cfg.origin.startswith("https"),
     )
-    return dict(tenants=names, mode=cfg.mode)
+    return {"tenants": names, "mode": cfg.mode}

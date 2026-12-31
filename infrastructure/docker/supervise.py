@@ -65,7 +65,7 @@ def supervise():
 
     for name, role, table in (
         ("DATABASE_URL", "appuser", "demo_revocations"),
-        ("WORKER_DATABASE_URL", "workeruser", "outbox_jobs"),
+        ("WORKER_DATABASE_URL", "workeruser", "accepted_steps"),
     ):
         if problem := check_database(name, api_env[name], role, table):
             print(problem, file=sys.stderr)

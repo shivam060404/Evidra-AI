@@ -1,10 +1,10 @@
 from base64 import b64encode
 
 from conftest import drain, post, proposal
-from reportlab.pdfgen.canvas import Canvas
 
-from backend.api.app.documents import routes
 from backend.api.app.core.db import engine, ledger, select
+from backend.api.app.documents import routes
+from datasets.replacement import agreement
 
 
 def test_replacement_quarantine_and_approval_invalidation(
@@ -27,22 +27,7 @@ def test_replacement_quarantine_and_approval_invalidation(
     assert rejected["data"]["actions"][0]["status"] == "approved"
 
     catalog = tmp_path / "catalog"
-    approved = catalog / "DEMO-MSME-001/agreement/new.pdf"
-    approved.parent.mkdir(parents=True)
-    pdf = Canvas(str(approved))
-    for i, line in enumerate(
-        [
-            "Loan agreement",
-            "Loan: DEMO-MSME-001",
-            "Currency: INR",
-            "Date: 2026-12-01",
-            "Months: 36",
-            "Rate: 11.50%",
-            "Fee: 21,500.00",
-        ]
-    ):
-        pdf.drawString(60, 720 - 24 * i, line)
-    pdf.save()
+    approved = agreement(catalog)
     monkeypatch.setattr(routes, "replacement_catalog", catalog)
     encoded = b64encode(approved.read_bytes()).decode()
     changed = post(

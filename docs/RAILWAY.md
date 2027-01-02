@@ -41,26 +41,36 @@ Set the combined backend variables in Railway. Use a newly generated, URL-safe p
 | `SARVAM_API_KEY` | Server-side secret in the backend service when switching to live |
 | `LIVE_PAGES_PER_DAY`, `LIVE_REQUESTS_PER_DAY` | Approved daily limits for both processes. A single bundle needs six admitted pages plus provider submit, poll, result, reasoning and any speech requests. |
 
-### First startup on a fresh PostgreSQL service
+### PostgreSQL bootstrap and schema upgrades
 
-1. Add a private PostgreSQL service named `Postgres` in the same environment as `Evidra-AI`. Wait for it to become healthy and keep TCP public access disabled.
-2. In the backend service, enter two distinct, randomly generated alphanumeric values of 12–100 characters as `APP_PASSWORD` and `WORKER_PASSWORD`. Set the variables below for the migration deployment. The PostgreSQL variable references assume the service name is exactly `Postgres`.
-
-   ```dotenv
-   DATABASE_URL=postgresql+psycopg://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
-   MODE=replay
-   ORIGIN=http://localhost:3000
-   ```
-
-3. Temporarily set the backend start command to `alembic upgrade head`, remove the health check, and set restart policy to Never. Deploy and wait for the migration to exit successfully. This deployment creates the restricted roles and their grants. A failed migration must be resolved before starting the app.
-4. Replace the owner URL with the following two runtime URLs. Keep the role password variables as private service variables if using these references. Set the remaining hosted variables from the table, restore the start command `python -m infrastructure.docker.supervise`, restore `/health` and On Failure, and deploy. The supervisor verifies both role connections before starting the API or worker.
+1. Provision a private PostgreSQL service named `Postgres` in the same environment as `Evidra-AI`. Use the existing service if it is already present. For a fresh database, generate two distinct alphanumeric passwords of 12–100 characters and set them as `APP_PASSWORD` and `WORKER_PASSWORD` on the backend. For an existing database, retain the passwords that match its configured roles.
+2. Set the runtime variables on `Evidra-AI`. Keep the start command `python -m infrastructure.docker.supervise` and the health check `/health`.
 
    ```dotenv
    DATABASE_URL=postgresql+psycopg://appuser:${{APP_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
    WORKER_DATABASE_URL=postgresql+psycopg://workeruser:${{WORKER_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
    ```
 
-For upgrades, back up PostgreSQL, drain jobs, and run the migration once with the owner connection before starting the matching app revision. Remove the owner URL from runtime configuration.
+3. Save this pre-deploy command on `Evidra-AI`. Railway runs it on the private network before starting the application. It checks both runtime roles and their required tables on each deployment.
+
+   ```sh
+   /bin/sh -ceu '
+   if [ -n "${EVIDRA_MIGRATION_DATABASE_URL:-}" ]; then
+     DATABASE_URL="$EVIDRA_MIGRATION_DATABASE_URL" alembic upgrade head
+     DATABASE_URL="$EVIDRA_MIGRATION_DATABASE_URL" alembic current
+   fi
+   python -c "import os; from infrastructure.docker.supervise import check_database; checks = ((\"DATABASE_URL\", \"appuser\", \"demo_revocations\"), (\"WORKER_DATABASE_URL\", \"workeruser\", \"accepted_steps\")); errors = [error for name, role, table in checks if (error := check_database(name, os.getenv(name, \"\"), role, table))]; raise SystemExit(\"; \".join(errors) if errors else 0)"
+   echo "Evidra database pre-deploy check passed"
+   '
+   ```
+
+4. For initial bootstrap or a planned schema upgrade, temporarily set the owner reference below on `Evidra-AI` and deploy. Back up the database and drain active jobs before upgrading an existing schema.
+
+   ```dotenv
+   EVIDRA_MIGRATION_DATABASE_URL=postgresql+psycopg://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+   ```
+
+5. Check that the logs report the expected Alembic head and a successful health check. Remove `EVIDRA_MIGRATION_DATABASE_URL` and redeploy to clear it from the running service. Keep the pre-deploy command and both runtime URLs. Routine deploys check the database without an owner connection.
 
 ## Current pilot
 

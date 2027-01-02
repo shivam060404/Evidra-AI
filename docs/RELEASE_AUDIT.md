@@ -6,6 +6,8 @@ The existing private Postgres service was online, and Evidra-AI could connect. T
 
 A one-time Railway pre-deploy command applied Alembic and reported `011 (head)`. The temporary migration command and owner connection variable were then removed. Deployment `087a0db3-9fdf-4adc-b872-01796e178c52` started the API and worker with the restricted `appuser` and `workeruser` connections and passed `/health`. An HTTPS smoke check returned HTTP 200 for the frontend and HTTP 401 for the private cases API without a session.
 
+The permanent pre-deploy command checks the restricted runtime roles on every deployment and runs Alembic when a temporary owner URL is configured. Deployment `3594c103-1e0e-4bcf-8e41-9002fa22cdb2` passed the hook and the backend health check. HTTPS returned HTTP 200 for the frontend and HTTP 401 for the unauthenticated cases route. The owner variable was absent. [Railway setup](RAILWAY.md#postgresql-bootstrap-and-schema-upgrades).
+
 ## Post-migration browser verification
 
 **2 January 2027 · Local synthetic replay.** The existing local `evidra` database upgraded from Alembic 005 to 011. Both application roles could connect. The browser runs used separate disposable PostgreSQL and MinIO databases at revision 011.

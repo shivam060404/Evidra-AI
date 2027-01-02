@@ -5,6 +5,7 @@ from time import time as now
 from sqlalchemy import select
 
 from .db import cases, deadlines, request_columns, save
+from .ownership import eligible
 
 DAY = 86400
 
@@ -53,7 +54,13 @@ def advance(c, tenant):
     t = deadlines.c
     due = (t.tenant == tenant) & (t.status == "active") & (t.wake <= now())
     candidates = (
-        c.execute(select(deadlines).where(due).order_by(t.wake).limit(32))
+        c.execute(
+            select(deadlines)
+            .join(cases)
+            .where(due, eligible(cases))
+            .order_by(t.wake)
+            .limit(32)
+        )
         .mappings()
         .all()
     )
@@ -61,7 +68,8 @@ def advance(c, tenant):
         row = (
             c.execute(
                 select(cases)
-                .filter_by(tenant=tenant, id=candidate.cid, engine_version="v1")
+                .filter_by(tenant=tenant, id=candidate.cid)
+                .where(eligible(cases))
                 .with_for_update(skip_locked=True)
             )
             .mappings()

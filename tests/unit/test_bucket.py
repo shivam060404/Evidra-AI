@@ -43,3 +43,26 @@ def test_hosted_pilot_requires_persistent_evidence_storage():
             shared_http_limits=True,
             s3_endpoint="",
         )
+
+
+@pytest.mark.parametrize("owned", [True, False])
+def test_local_concurrent_bucket_creation(monkeypatch, owned):
+    monkeypatch.setattr(storage.cfg, "s3_endpoint", "http://store:9000")
+    bucket = Mock()
+    missing = storage.ClientError(
+        {"ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadBucket"
+    )
+    bucket.head_bucket.side_effect = [missing, None]
+    code = "BucketAlreadyOwnedByYou" if owned else "BucketAlreadyExists"
+    bucket.create_bucket.side_effect = storage.ClientError(
+        {"Error": {"Code": code}}, "CreateBucket"
+    )
+    monkeypatch.setattr(storage, "client", lambda: (bucket, False))
+    if owned:
+        storage.store("doc", b"synthetic")
+        assert bucket.head_bucket.call_count == 2
+        bucket.put_object.assert_called_once()
+    else:
+        with pytest.raises(storage.ClientError):
+            storage.store("doc", b"synthetic")
+        bucket.put_object.assert_not_called()

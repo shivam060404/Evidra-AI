@@ -134,6 +134,15 @@ export type Detail = Pick<Summary, "id" | "version" | "status"> & {
       deductions: string;
       residual: string;
       findings: string[];
+      links?: {
+        name: string;
+        locators?: {
+          document: string;
+          field: string;
+          page: number;
+          version: number;
+        }[];
+      }[];
       reason?: string;
     };
     rules?: {

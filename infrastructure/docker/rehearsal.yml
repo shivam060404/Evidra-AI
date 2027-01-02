@@ -1,0 +1,17 @@
+# Only used by tests.e2e.rehearse. No public listeners or provider credentials.
+services:
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME}-backend
+  api:
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    ports: ["127.0.0.1::8000"]
+    volumes:
+      - ${CATALOG_PATH:?}:/app/datasets/synthetic_replacements:ro
+    environment:
+      DATABASE_URL: postgresql+psycopg://appuser:${APP_PASSWORD}@db/${DRILL_DB:?}
+  worker:
+    image: ${COMPOSE_PROJECT_NAME}-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://workeruser:${WORKER_PASSWORD}@db/${DRILL_DB:?}
+    healthcheck:
+      interval: 2s

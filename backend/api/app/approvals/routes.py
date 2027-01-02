@@ -1,3 +1,4 @@
+import logging
 import time
 from typing import Literal
 
@@ -58,12 +59,18 @@ def decide(key: str, body: Decision, ctx=Depends(auth)):
             or x["payload"]["policy"] != version
             or authorize("decide", "reviewer", row["status"]) != "ALLOW"
         ):
+            logging.getLogger("evidra.approvals").warning(
+                "Approval denied · invalid actor, state or payload"
+            )
             raise HTTPException(409, "Invalid proposal")
         if body.decision == "approve" and (
             x["payload"].get("proposer") != x["proposer"]
             or x["payload"].get("expires", 0) <= time.time()
             or not source_valid(c, x["payload"], row)
         ):
+            logging.getLogger("evidra.approvals").warning(
+                "Approval denied · expired or stale authorization"
+            )
             raise HTTPException(
                 409,
                 "Proposal expired or evidence, policy or available balance changed.",

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../hooks/workspace";
 import { Queue } from "../components/ui";
+import { Operations } from "../features/Insights";
 import { Investigation } from "../features/Investigation";
 export default function Home() {
   const w = useWorkspace(),
@@ -214,7 +215,10 @@ export default function Home() {
               <p>Opening case…</p>
             )
           ) : (
-            <Queue key={w.role + w.bank + inbox} w={w} inbox={inbox} />
+            <>
+              <Queue key={w.role + w.bank + inbox} w={w} inbox={inbox} />
+              {w.restricted && w.role === "reviewer" && <Operations w={w} />}
+            </>
           )}
         </main>
         <footer>

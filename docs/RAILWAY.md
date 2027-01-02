@@ -2,6 +2,10 @@
 
 Use one Railway project and one environment for the synthetic evaluation. The public HTTPS domain serves the Next.js UI. Only invited users can access cases. The frontend proxies application requests to FastAPI through Railway private DNS. FastAPI and the LangGraph worker run as separate processes in one backend container. They use separate PostgreSQL roles over the same private network. Evidence is stored in a Railway bucket using authenticated HTTPS.
 
+## Phase 9 hold
+
+Follow the [local recovery and rollback runbook](V2_PHASE9_RUNBOOK.md) before any hosted change. Keep `V2_ADMISSIONS=false` until the compatible API and worker are running and rollout is approved. Keep `V2_WORKSPACE` pinned while any V2 work remains.
+
 ## Account and spend gate
 
 Confirm free deployment eligibility from the billing record, including trial status, subscription status and remaining credits. The current trial ends when its credits or time expire. Free supports one project with three services, one 0.5 GB persistent volume and one 10 GB bucket. Each compute service is capped at 0.5 GB RAM and 1 vCPU. Worker polling can keep the backend and database awake and consume the included usage allowance. Use replay mode until the provider allowance is confirmed.

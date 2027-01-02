@@ -23,6 +23,7 @@ from sqlalchemy import UniqueConstraint as U
 
 from backend.api.app.core.settings import cfg
 
+from .ownership import supported
 from .telemetry import trace_id
 
 engine = create_engine(cfg.database_url, pool_pre_ping=True, hide_parameters=True)
@@ -143,6 +144,12 @@ def bind(c, t):
 def enqueue(c, row, kind, **payload):
     for field in ("in_flight", "abandoned", "external_state"):
         payload.pop(field, None)
+    if (
+        not supported(row)
+        or payload.get("engine_version", row["engine_version"]) != row["engine_version"]
+    ):
+        raise ValueError("Job ownership mismatch")
+    payload["engine_version"] = row["engine_version"]
     job = uid()
     payload.update(trace_id=trace_id.get() or uid(), enqueued_at=time.time())
     c.execute(
@@ -169,7 +176,7 @@ def save(c, row, actor, label, request=None, **refs):
         & (cases.c.version == v)
     )
     # Engine transitions require an explicit migration, never a workflow save.
-    where &= cases.c.engine_version == "v1"
+    where &= (cases.c.engine_version == row["engine_version"]) & supported(row)
     values = {key: row[key] for key in ("data", "status", "version")}
     if c.execute(cases.update().where(where).values(**values)).rowcount != 1:
         from fastapi import HTTPException

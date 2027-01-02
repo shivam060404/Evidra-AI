@@ -161,3 +161,15 @@ def test_demo_accounts_reuse_credentials_with_distinct_sessions(pilot, monkeypat
                 post(x, "session/login/account", **credentials).json()["role"] == role
             )
             assert x.cookies.get("fs") != first
+
+
+def test_restricted_operations(pilot):
+    _, users = pilot
+    for role in ("analyst", "borrower"):
+        assert users[role].get("operations").status_code == 403
+    _, row = investigated(users["analyst"])
+    response = users["reviewer"].get("operations")
+    assert response.status_code == 200 and row["id"] not in response.text
+    stats = response.json()
+    assert stats["waiting"] == 1 and stats["queue"] == 0 and stats["reserved"] == 0
+    assert stats["pages"] is None and stats["tokens"] is None

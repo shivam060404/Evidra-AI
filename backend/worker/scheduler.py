@@ -6,6 +6,7 @@ from sqlalchemy import case, func, select, text
 
 from backend.api.app.core import durable
 from backend.api.app.core.db import bind, cases, deadlines, dispatch, engine, jobs, org
+from backend.api.app.core.ownership import eligible, job_owner
 from backend.api.app.core.settings import cfg
 
 LEASE = 60
@@ -13,10 +14,21 @@ MAX_RUNTIME = 240
 RESERVE = 15
 
 
+def routed():
+    return eligible(cases) & (cases.c.engine_version == job_owner(jobs))
+
+
 def active(j):
     return (
         (jobs.c.id == j.id)
         & (jobs.c.tenant == j.tenant)
+        & (jobs.c.cid == j.cid)
+        & (jobs.c.kind == j.kind)
+        & (job_owner(jobs) == j.data.get("engine_version", "v1"))
+        & select(cases.c.id)
+        .where(cases.c.id == jobs.c.cid, cases.c.tenant == jobs.c.tenant, routed())
+        .correlate(jobs)
+        .exists()
         & (jobs.c.tries == j.tries + 1)
         & (jobs.c.status == "leased")
         & (jobs.c.until > time.time())
@@ -102,7 +114,7 @@ def claim(c, t, now):
             .join(cases)
             .where(
                 q.tenant == t,
-                cases.c.engine_version == "v1",
+                routed(),
                 q.status.in_(["pending", "leased"]),
                 q.until <= now,
             )
@@ -143,7 +155,9 @@ def schedule(timers=False):
             # Interleave verification and timers even under a large overdue backlog.
             verify_due = c.scalar(
                 select(jobs.c.id)
+                .join(cases)
                 .where(
+                    routed(),
                     jobs.c.tenant == t,
                     jobs.c.kind == "verify",
                     jobs.c.status.in_(["leased", "pending"]),

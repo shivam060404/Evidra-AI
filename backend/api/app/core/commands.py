@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 
 from ..auth.identity import digest
 from .db import cases, commands, members, participants
+from .ownership import supported
 from .settings import cfg
 
 
@@ -56,10 +57,7 @@ def execute_command(c, *, tenant, actor, role, cid, body, roles, handler, key, p
         if not assigned:
             raise HTTPException(404, "Case unavailable")
         row = dict(assigned)
-        if (
-            row["engine_version"] != "v1"
-            or row["data"].get("mode", "replay") != cfg.mode
-        ):
+        if not supported(row) or row["data"].get("mode", "replay") != cfg.mode:
             raise HTTPException(
                 409, "Case requires its original engine and provider mode"
             )

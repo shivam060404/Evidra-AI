@@ -15,7 +15,7 @@ Case JSON holds the current extracted fields, corrections, conversation, evaluat
 
 ## V2 Phase 1
 
-Migration 006 assigns `cases.engine_version` to `v1` for existing and newly created cases. Both runtime roles lack permission to update that column. The API rejects edits for another engine and the V1 worker only leases V1 jobs. The reserved `v2` value has no active executor. Leave all cases on V1.
+Migration 006 defaults `cases.engine_version` to `v1`. Both runtime roles lack permission to update it. The Phase 9 canary selects `v2` only at creation for the configured workspace. New jobs carry the owner in `outbox_jobs.data.engine_version`. New proposals include it in the approval digest. Older jobs and approvals without this field belong to V1. The worker checks the case, job, tenant and lease before committing. V2 investigation commits require an exact projection comparison. Migration 011 remains current.
 
 | Append-only table | Scope and contents |
 |---|---|
@@ -38,7 +38,7 @@ docker compose exec -T worker python -m backend.api.app.evidence.projection
 
 The explicit operator command scans tenants under the worker role. Each missing snapshot commits separately. The last command should report zero newly projected snapshots once the queue is idle. Inspect projection errors before retrying. The backfill never reopens cases or invokes providers. Compare the shadow records using the [staff endpoint](API_CONTRACTS.md#shadow-comparison).
 
-For rollback, disable `V2_SHADOW` on both processes and restart them. Retain revision 006 and all historical records. Drain work before restoring the compatible V1 image. No destructive downgrade is required.
+To disable optional V1 comparisons, set `V2_SHADOW=false` on both processes. For V2 cases, retain a compatible worker and follow the [ownership rollback procedure](V2_PHASE9_RUNBOOK.md#workspace-ownership). Keep all additive schema revisions and historical records.
 
 ## V2 Phase 3
 

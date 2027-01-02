@@ -28,6 +28,7 @@ from backend.api.app.core.db import (
     select,
     steps,
 )
+from backend.api.app.core.ownership import eligible
 from backend.api.app.core.settings import cfg
 from backend.api.app.evidence.revision import shadow_snapshot
 from backend.packages.ai_gateway.sarvam.errors import explain
@@ -182,7 +183,10 @@ def guarded(j):
 
 def case_row(c, j, *, lock=False):
     q = select(cases).where(
-        cases.c.id == j.cid, cases.c.tenant == j.tenant, cases.c.engine_version == "v1"
+        cases.c.id == j.cid,
+        cases.c.tenant == j.tenant,
+        eligible(cases),
+        cases.c.engine_version == j.data.get("engine_version", "v1"),
     )
     return dict(c.execute(q.with_for_update() if lock else q).mappings().one())
 
@@ -209,6 +213,8 @@ def apply_result(c, row, j, result):
     if j.kind == "investigate":
         if row["version"] != result["version"] or row["data"].get("busy") != j.id:
             raise ValueError("Evidence changed while investigating")
+        if any(row[k] != result[k] for k in ("engine_version", "tenant", "id")):
+            raise ValueError("Investigation changed case ownership")
         row.update(result)
         return commit(c, row)
     if j.kind == "extract":
@@ -337,16 +343,9 @@ def record_failure(c, j, where, exc):
 def finish(j, result=None, failure=None):
     with engine.begin() as c:
         bind(c, j.tenant)
-        where = (
-            (jobs.c.id == j.id)
-            & (jobs.c.tenant == j.tenant)
-            & (jobs.c.tries == j.tries + 1)
-            & (jobs.c.status == "leased")
-        )
+        where = active(j)
         # The monotonically increasing claim count fences out abandoned workers.
-        if not c.scalar(
-            select(jobs.c.id).where(where, jobs.c.until > time.time()).with_for_update()
-        ):
+        if not c.scalar(select(jobs.c.id).where(where).with_for_update()):
             return "stale"
         if failure is not None:
             return record_failure(c, j, where, failure) or "failed"
@@ -356,14 +355,18 @@ def finish(j, result=None, failure=None):
                 label = apply_result(c, row, j, result)
                 if label:
                     save(c, row, "worker", label, job=j.id)
-                if cfg.v2_shadow and j.kind == "investigate":
+                if j.kind == "investigate" and (
+                    cfg.v2_shadow or row["engine_version"] == "v2"
+                ):
                     shadow_snapshot(c, row)
                 values = {"status": "done"}
                 if isinstance(result, Pending):
                     values = {
                         "status": "pending",
                         "until": time.time() + result.delay,
-                        "data": result.payload,
+                        "data": dict(
+                            result.payload, engine_version=row["engine_version"]
+                        ),
                     }
                 c.execute(jobs.update().where(where).values(**values))
             return values["status"]

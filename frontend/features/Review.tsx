@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FindingReview } from "./FindingReview";
 import type { Workspace } from "../hooks/workspace";
-import { Badge, money } from "../components/ui";
+import { Badge, money, titles } from "../components/ui";
 export function Review({
   w,
   open,
@@ -57,6 +57,52 @@ export function Review({
             <small>
               Expires {new Date(x.payload.expires * 1000).toISOString()}
             </small>
+          )}
+          {w.role === "reviewer" && x.status === "pending" && r && (
+            <div className="insights">
+              <h3>Decision summary</h3>
+              <p>
+                {x.payload.kind === "adjustment"
+                  ? "Only the supported fee allocation can be credited. This approval leaves other findings open."
+                  : "This task assigns staff review and moves no funds."}
+              </p>
+              {r.links
+                ?.filter((link) =>
+                  x.payload.kind === "adjustment"
+                    ? link.name === "fee"
+                    : r.findings.includes(link.name),
+                )
+                .flatMap(
+                  (link) =>
+                    link.locators?.map((ref) => (
+                      <button
+                        className="sourceLine"
+                        key={link.name + ref.document + ref.field}
+                        onClick={() => open(ref.document)}
+                      >
+                        {titles[ref.document]} · {ref.field} · v{ref.version} ·
+                        p. {ref.page}
+                      </button>
+                    )) ?? [],
+                )}
+              <b>Alternatives</b>
+              {r.findings.includes("insurance") && (
+                <p>
+                  Premium credit excluded. A deduction alone cannot establish
+                  authorization or refund eligibility.
+                </p>
+              )}
+              {r.findings.includes("residual") && (
+                <p>
+                  The unexplained balance needs a receipt before any correction.
+                </p>
+              )}
+              {d.plan?.override && <p>{d.plan.override}</p>}
+              <p>
+                Reject if the sources disagree with this proposal, or request
+                evidence if a record is missing.
+              </p>
+            </div>
           )}
           {x.decision && <p>{x.decision.reason}</p>}
           {x.manual_review && w.role === "reviewer" && !x.recovery_pending && (

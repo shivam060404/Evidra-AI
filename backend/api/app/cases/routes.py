@@ -7,6 +7,7 @@ from backend.packages.ai_gateway.schemas.intake import available
 from ..actions.service import proposal_status
 from ..core.db import cases, members, participants, save, select, uid
 from ..core.http import Body, access, api, auth, write
+from ..core.ownership import new_owner
 from ..core.settings import cfg
 from ..documents import routes as document_routes
 
@@ -24,7 +25,7 @@ def create(body: Create, ctx=Depends(auth)):
             "id": uid(),
             "tenant": t,
             "version": 0,
-            "engine_version": "v1",
+            "engine_version": new_owner(t),
             "status": "Intake",
             "data": {
                 "mode": cfg.mode,

@@ -41,9 +41,11 @@ POST /requests/{request_id}/responses uses the current question_id as the path p
 
 ## Shadow comparison
 
+The server chooses the engine for each new case. `POST /api/v1/cases` rejects client-provided engine overrides. Existing case commands return 409 if the configured runtime cannot service the stored owner. Read-only inspection remains available to authorized staff.
+
 Case commands use the authenticated membership and assigned case. Keys are scoped to the tenant and actor across cases. An identical retry rechecks access and returns the stored result even if the version has advanced. Reusing a key on a different payload or path returns 409. An unauthorized case remains unavailable after participation is revoked.
 
-With `V2_SHADOW=true`, an assigned analyst or reviewer can request `GET /api/v1/cases/{id}/projection-status`. The response includes the engine, source snapshot revision and a boolean `matched`. A false value means the shadow is missing or diverges. The comparison covers the snapshot header, fields, findings and associated evidence links. It does not authorize any action. The endpoint returns 409 when no current snapshot exists and 404 when disabled, unavailable or accessed by a borrower.
+For V2 cases and V1 cases with `V2_SHADOW=true`, an assigned analyst or reviewer can request `GET /api/v1/cases/{id}/projection-status`. The response includes the engine, source snapshot revision and a boolean `matched`. A false value means the shadow is missing or diverges. The comparison covers the snapshot header, fields, findings and associated evidence links. It does not authorize any action. The endpoint returns 409 when no current snapshot exists and 404 when disabled, unavailable or accessed by a borrower.
 
 ## Evidence scope
 
@@ -82,3 +84,8 @@ Use the current case version and a fresh idempotency key for each distinct comma
 - A scope change requires a new cursor. Discard cached detail on session loss or assignment denial. Keep the original case, event and portfolio endpoints for existing clients.
 
 Document uploads and speech processing authenticate before I/O and again before adoption or disclosure. A stale case can return 409. A storage write failure returns 503 and leaves the upload eligible for cleanup. Analyst retries must retain the original idempotency key for an identical command.
+
+## Phase 8 inspection
+
+- `GET /api/v1/cases/{cid}/timeline` requires an assigned analyst or reviewer. It returns versioned finding comparisons, source locators, cause, uncertainty, request deadlines, remaining exposure and verified credits. Unknown exposure is null. The API excludes transcripts and provider job references.
+- `GET /api/v1/operations` requires a private reviewer. Job, wait, page, latest investigation token and outcome counters cover assigned cases. Attempt reservations cover the tenant's UTC day. Queue age is seconds since enqueue of the oldest pending or leased job. Failed jobs include history. A completed recovery job does not imply successful financial verification. Unreported usage and builds are null.

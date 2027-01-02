@@ -21,6 +21,26 @@ def fingerprint(payload):
     return digest(json.dumps(payload, sort_keys=True))
 
 
+def evidence_matches(c, row):
+    if row["engine_version"] == "v1":
+        return True
+    from ..core.db import select, snapshots
+    from ..evidence.projection import compare
+
+    snap = (
+        c.execute(
+            select(snapshots).filter_by(
+                tenant=row["tenant"], cid=row["id"], id=row["data"].get("snapshot")
+            )
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return bool(
+        snap and snap.data["result"] == row["data"].get("result") and compare(c, snap)
+    )
+
+
 def proposal_status(c, row, kind):
     d = row["data"]
     r = d.get("result")
@@ -36,6 +56,8 @@ def proposal_status(c, row, kind):
         or d.get("busy")
     ):
         return "No actionable findings"
+    if not evidence_matches(c, row):
+        return "Evidence projection mismatch"
     if d.get("question"):
         return "Await borrower clarification"
     if any(
@@ -108,6 +130,7 @@ def propose(c, row, actor, kind, fault, allocations=None):
     elif allocations is not None:
         raise HTTPException(422, "Tasks cannot allocate funds")
     payload = {
+        "engine_version": row["engine_version"],
         "proposer": actor,
         "expires": time.time() + 900,
         "allocations": allocations,
@@ -144,6 +167,10 @@ def propose(c, row, actor, kind, fault, allocations=None):
 def source_valid(c, payload, row, *, phase=None):
     data = row["data"]
     r = data["result"]
+    if payload.get("engine_version", "v1") != row[
+        "engine_version"
+    ] or not evidence_matches(c, row):
+        return False
     return payload["kind"] == "review_task" or (
         payload.get("rules_digest") == fingerprint(data.get("rules"))
         and not data.get("credit_conflict")

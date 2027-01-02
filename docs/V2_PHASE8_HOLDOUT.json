@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "cases": 64,
+  "provider_requests": 0,
+  "checks": {
+    "fields": 2336,
+    "findings": 80,
+    "citations": 200,
+    "abstentions": 16
+  },
+  "modes": {
+    "rules": {
+      "useful_first_step": 64,
+      "duplicate_candidates": 0,
+      "planning_us": 503663
+    },
+    "constrained_replay": {
+      "fixture_calls": 64,
+      "useful_first_step": 64,
+      "duplicate_candidates": 0,
+      "planning_us": 881172
+    },
+    "ambiguity_replay": {
+      "useful_first_step": 64,
+      "duplicate_candidates": 0,
+      "planning_us": 596072,
+      "fixture_calls": 8
+    }
+  }
+}

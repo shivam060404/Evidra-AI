@@ -26,7 +26,16 @@ def store(key, body=None):
         except ClientError as e:
             if e.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
                 raise
-            s.create_bucket(Bucket=cfg.bucket)
+            try:
+                s.create_bucket(Bucket=cfg.bucket)
+            except ClientError as conflict:
+                # Another first upload may have created this local bucket.
+                if (
+                    conflict.response.get("Error", {}).get("Code")
+                    != "BucketAlreadyOwnedByYou"
+                ):
+                    raise
+                s.head_bucket(Bucket=cfg.bucket)
     s.put_object(Bucket=cfg.bucket, Key=key, Body=body)
 
 

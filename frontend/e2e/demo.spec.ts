@@ -28,6 +28,13 @@ for (const ending of ["timeout", "incorrect", "task"]) {
       ending === "task" ? "Propose review task" : /Propose ₹10,000/,
     ).click();
     await button("Open as reviewer").click();
+    await expect(
+      page.getByRole("heading", { name: "Decision summary" }),
+    ).toBeVisible();
+    if (ending !== "task")
+      await expect(
+        page.getByRole("button", { name: /Disbursement statement · fee · v/ }),
+      ).toBeVisible();
     await page
       .getByPlaceholder("Reviewer reason")
       .fill("Synthetic reviewer decision");

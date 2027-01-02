@@ -11,6 +11,8 @@ x-backend: &backend
     V2_LAYOUT: ${V2_LAYOUT:-true}
     PLANNER_MODE: ${PLANNER_MODE:-active}
     FEE_ADJUSTMENTS: ${FEE_ADJUSTMENTS:-true}
+    V2_WORKSPACE: ${V2_WORKSPACE:-}
+    V2_ADMISSIONS: ${V2_ADMISSIONS:-false}
     V2_SHADOW: ${V2_SHADOW:-false}
     STAGE_TIMINGS: ${STAGE_TIMINGS:-true}
     ACCESS_MODE: ${ACCESS_MODE:-demo}

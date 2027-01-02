@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.worker.health import worker_ready
 
 from .approvals import routes as approvals  # noqa: F401
+from .audit import insights  # noqa: F401
 from .audit import routes as audit  # noqa: F401
 from .auth import routes as sessions  # noqa: F401
 from .cases import routes as cases  # noqa: F401

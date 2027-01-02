@@ -79,5 +79,7 @@ def shadow_snapshot(c, row):
             created = project(c, snap)
     except (SQLAlchemyError, ValueError, TypeError, KeyError, ArithmeticError) as exc:
         stage("projection", started, outcome="failed", error=type(exc).__name__)
+        if row["engine_version"] == "v2":
+            raise
     else:
         stage("projection", started, outcome="created" if created else "matched")

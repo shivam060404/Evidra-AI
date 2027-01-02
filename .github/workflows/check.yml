@@ -38,14 +38,14 @@ jobs:
           python -c 'import json,pathlib; p=pathlib.Path(".data/results"); assert (p/"schema.txt").read_text().strip()==json.loads((p/"manifest.json").read_text())["schema_head"]'
           echo "EVIDRA_REPLACEMENT_PDF=$EVIDRA_REPLACEMENT_PDF" >> "$GITHUB_ENV"
       - id: browser_demo
-        run: cd frontend && npm test -- demo.spec.ts controls.spec.ts workspace.spec.ts replacement.spec.ts polling.spec.ts
+        run: cd frontend && npm test -- demo.spec.ts controls.spec.ts workspace.spec.ts replacement.spec.ts polling.spec.ts phase8.spec.ts
       - name: Check both PostgreSQL identities
         id: postgres
         run: |
           docker compose exec -T api python tests/integration/check_commands.py
           docker compose exec -T api env PYTHONPATH=. python tests/integration/check_postgres.py appuser
           docker compose exec -T worker env PYTHONPATH=. python tests/integration/check_postgres.py workeruser
-      - name: Exercise separate private sessions in replay
+      - name: Exercise the private V2 workspace with separate sessions in replay
         id: browser_private
         run: |
           export ACCESS_MODE=private MODE=replay COMPOSE_FILE=docker-compose.yml EXPECT_NO_CATALOG=1
@@ -55,7 +55,11 @@ jobs:
           file=$(printf '%s' "$receipt" | grep -oE '\.data/invites-[a-f0-9]+\.json')
           docker compose cp "api:/app/$file" .data/private-ci.json
           export PILOT_INVITATIONS="$PWD/.data/private-ci.json"
+          V2_WORKSPACE=$(python -c 'import json, os; print(json.load(open(os.environ["PILOT_INVITATIONS"]))["workspace"])')
+          export V2_WORKSPACE V2_ADMISSIONS=true V2_SHADOW=false
+          docker compose up -d --no-deps --wait --wait-timeout 180 api worker
           (cd frontend && npm test -- private.spec.ts)
+          test "$(docker compose exec -T db psql -U postgres -Atc "SELECT count(*) FROM cases WHERE engine_version='v2'")" = 1
       - name: Record gate outcomes without raw logs or browser traces
         if: always()
         run: |

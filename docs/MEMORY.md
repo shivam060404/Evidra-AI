@@ -99,3 +99,17 @@ An agreement replacement preserves the lender request about an unchanged premium
 Keep conditional polling and a single worker consumer. The idle dashboard needs no persistent event connection. Scope cursor comparison to membership, role and all assigned revisions so sibling fee settlements can invalidate detail. A changed detail returns its role-filtered state and incremental event summaries. Preserve replay disclosure on borrower reports while excluding staff calculations and document IDs.
 
 Keep storage writes detached. Only registered, unreferenced expired stage IDs may be swept. Retain same-job references and disable live cross-job reuse without a pinned extraction revision. The worker and voice path reserve tenant and global attempts together. Treat attempts separately from charges. Keep historical full reports readable alongside immutable scoped components.
+
+## V2 Phase 8 · 1 January 2027
+
+Use immutable evidence versions to reconstruct changes. Keep review exposure separate from verified credits. Reviewer operations aggregate assigned work with tenant-wide daily reservations. Missing usage stays unknown. A denial requires independent lender evidence. Consent withdrawal must invalidate in-flight transcription. Migration 011 remains current. Preserve the [evaluation limits](V2_PHASE8_MATRIX.md) when comparing live results. Obtain participant consent before physical capture and clear outstanding gates before deployment.
+
+## V2 Phase 9 preparation · 1 January 2027
+
+The isolated recovery drill uses a random Compose project, an explicit empty environment file, zero live limits, a read-only catalog and an ephemeral loopback port. It migrates once and restores logical backups into a sibling database and bucket. Keep the source intact. Reconcile uncertain operations by their original keys before re-enabling adjustments.
+
+At the start of preparation, the command handler, database save, durable wait, scheduler and worker paths enforced v1 ownership. Shadow comparison can run safely today. Hold a true V2 writer canary until compatible ownership routing and rollback have been exercised. See the [runbook](V2_PHASE9_RUNBOOK.md).
+
+## Phase 9 ownership · 2 January 2027
+
+The [ownership procedure](V2_PHASE9_RUNBOOK.md#workspace-ownership) supersedes the initial V1 restriction. Set one V2 workspace and enable admissions explicitly. Keep the workspace ID when closing admissions. The shared executor locks the case to its stored owner and checks the outbox owner, tenant and lease. Older jobs and proposal digests remain V1 compatible. V2 requires a matching evidence projection through dispatch. Reconciliation remains available when new fee adjustments are disabled. No schema change beyond 011 is needed.

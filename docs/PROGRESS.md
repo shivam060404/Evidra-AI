@@ -136,3 +136,19 @@ Next is Phase 7 after approval. Measure polling, tenant discovery, connection oc
 Implemented conditional polling, hidden-tab pause, detached speech and storage, recoverable staging, provider pooling, tenant attempt caps, scoped extraction recovery and migration 011. The initial suite exposed two tests coupled to the old speech dependency. Updated them to exercise the speech validator and added an HTTP race test. The tenant cap test now isolates its reservation from the global retry fixture. The report test retains the explicit replay label and verifies staff evidence stays private.
 
 [Release audit](RELEASE_AUDIT.md#v2-phase-7) records 188 passing tests per planner configuration and 15 Chromium workflows. [Measurements](V2_PHASE7_PERFORMANCE.md) cover the 1, 5 and 20 tenant runs and extraction slot experiments. Live provider costs and hosted commit-to-paint latency remain unmeasured. Phase 8 awaits approval for the analyst timeline, reviewer summaries, restricted operations view and release evaluation.
+
+## V2 Phase 8 · 1 January 2027
+
+Implemented the finding timeline, reviewer decision evidence, restricted operations metrics, consent cancellation and evidence routing for disputed authorization. Both planner runs passed 203 Python tests each. Browser suites passed 51 runs across three engines. The 64-case evaluation used synthetic replay. See the [matrix](V2_PHASE8_MATRIX.md) for results and open release gates. Phase 9 has not started.
+
+## V2 Phase 9 preparation · 1 January 2027
+
+Added a repeatable local PostgreSQL and MinIO recovery rehearsal and handled simultaneous bucket creation. Two successful drills restored 24 objects per run and reconciled one lost sandbox response per run. Both planner suites passed 206 tests each. Ruff passed. No hosted or live changes. See the [audit](RELEASE_AUDIT.md#v2-phase-9-preparation) and [remaining gates](V2_PHASE9_RUNBOOK.md).
+
+## Phase 9 ownership · 2 January 2027
+
+Implemented single-workspace V2 routing, mandatory V2 evidence checks, owner-bound job claims, approvals and timer recovery. Verified mixed-engine restoration and rejected expired and duplicate PostgreSQL completions. Both Python runs passed 214 tests each. All 51 local browser runs passed, including three V2 private journeys. See the [audit](RELEASE_AUDIT.md#v2-phase-9-ownership-and-end-to-end-verification) for exact scope and open hosted checks.
+
+## Post-migration browser verification · 2 January 2027
+
+Upgraded the local PostgreSQL database to Alembic 011. All 51 Playwright workflows passed, including private V2 report downloads for both roles. The active planner passed 214 tests, and the recovery drill restored 24 objects and reconciled one sandbox credit. [Verification record](RELEASE_AUDIT.md#post-migration-browser-verification).

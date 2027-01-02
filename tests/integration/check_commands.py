@@ -42,7 +42,8 @@ def main():
         key = uuid4().hex
         calls = [(p + "/documents", {"version": 1}, key) for p in paths]
         replies = race(client, calls)
-        assert sorted(r.status_code for r in replies) == [202, 409]
+        codes = sorted(r.status_code for r in replies)
+        assert codes == [202, 409], codes
         winner = next(i for i, r in enumerate(replies) if r.status_code == 202)
         path = paths[winner]
         other = paths[1 - winner]

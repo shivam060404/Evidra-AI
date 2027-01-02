@@ -68,9 +68,11 @@ def projection_status(cid: str, ctx=Depends(auth)):
     from ..core.settings import cfg
     from .projection import compare
 
-    if not cfg.v2_shadow or ctx[3] not in {"analyst", "reviewer"}:
+    if ctx[3] not in {"analyst", "reviewer"}:
         raise HTTPException(404)
     row = access(ctx, cid)
+    if not cfg.v2_shadow and row["engine_version"] != "v2":
+        raise HTTPException(404)
     snap = (
         ctx[0]
         .execute(

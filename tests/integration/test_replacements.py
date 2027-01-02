@@ -53,3 +53,15 @@ def test_replacement_quarantine_and_approval_invalidation(
             len(c.execute(select(ledger).where(ledger.c.cid == args["case"])).all())
             == 1
         )
+    assert (
+        post(client, path + "/investigations", version=final["version"]).status_code
+        == 202
+    )
+    drain()
+    entries = client.get(path + "/timeline").json()["history"]
+    fee = next(x for x in entries if x["current"] and x["issue"] == "fee")
+    assert "agreement replaced" in fee["cause"]
+    previous = next(x for x in fee["previous"] if x["document"] == "agreement")
+    current = next(x for x in fee["sources"] if x["document"] == "agreement")
+    assert previous["document_id"] == old and previous["value"] == "20000.00"
+    assert current["version"] == 2 and current["value"] == "21500.00"

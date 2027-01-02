@@ -16,7 +16,7 @@ function ReplyPanel({ w }: { w: Workspace }) {
     [ok, setOk] = useState(false),
     [consent, setConsent] = useState(false),
     [spoken, setSpoken] = useState(false);
-  const { stage, busy, listen, record } = useSpeech(
+  const { stage, busy, listen, record, cancel } = useSpeech(
     w,
     lang,
     consent,
@@ -129,8 +129,9 @@ function ReplyPanel({ w }: { w: Workspace }) {
                 <input
                   type="checkbox"
                   checked={consent}
-                  disabled={busy || w.working}
+                  disabled={w.working || reading}
                   onChange={(e) => {
+                    if (!e.target.checked) cancel();
                     setConsent(e.target.checked);
                     if (!e.target.checked && spoken) {
                       setSpoken(false);
@@ -168,13 +169,15 @@ function ReplyPanel({ w }: { w: Workspace }) {
           <small role="status">
             {stage === "requesting"
               ? "Waiting for microphone access…"
-              : stage === "transcribing"
-                ? "Transcribing…"
-                : spoken
-                  ? "Check the transcript before confirming. Withdrawing speech consent clears this draft."
-                  : text && consent
-                    ? "Clear the draft to record again."
-                    : ""}
+              : stage === "recording"
+                ? "Recording. Uncheck consent to discard."
+                : stage === "transcribing"
+                  ? "Transcribing…"
+                  : spoken
+                    ? "Check the transcript before confirming. Withdrawing speech consent clears this draft."
+                    : text && consent
+                      ? "Clear the draft to record again."
+                      : ""}
           </small>
           <textarea
             aria-label="Borrower reply"

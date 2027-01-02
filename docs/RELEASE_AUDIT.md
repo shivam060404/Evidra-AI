@@ -1,5 +1,60 @@
 # Evidra AI · release audit
 
+## Post-migration browser verification
+
+**2 January 2027 · Local synthetic replay.** The existing local `evidra` database upgraded from Alembic 005 to 011. Both application roles could connect. The browser runs used separate disposable PostgreSQL and MinIO databases at revision 011.
+
+| Browser | Demo | Private V2 |
+| --- | --- | --- |
+| Chromium on macOS | 16 passed in 1.6 min | 1 passed in 8.7 s |
+| WebKit on macOS | 16 passed in 1.6 min | 1 passed in 8.4 s |
+| Firefox in Playwright 1.62.1 Noble | 16 passed in 1.7 min | 1 passed in 10.0 s |
+
+Playwright covered intake, investigation, evidence replacement, typed Hindi clarification, approval, sandbox read-back, failure states and browser consent withdrawal using simulated media. The private journey verified that borrowers could download redacted reports and reviewers could download reports containing the verified task. PostgreSQL confirmed one V2 case per private run. The Next.js production image built successfully, TypeScript and Ruff passed, and the active planner suite passed 214 tests in 18.13 s with one Starlette deprecation warning.
+
+The local recovery drill restored 24 objects and resumed the same investigation. The expired claim and duplicate completion were rejected and one sandbox credit reconciled after a simulated lost response. Live Sarvam, physical microphone capture, spoken screen-reader output and public HTTPS remain unverified by this run.
+
+## V2 Phase 9 ownership and end-to-end verification
+
+**2 January 2027 · Local synthetic replay passed. Hosted rollout remains on hold.** The [recovery drill](V2_PHASE9_RUNBOOK.md) used the working tree based on `00243ec`, Alembic 011 and local backend image `sha256:eb48b48cc1019119432f623608169765ebcbc45ad60f568189cf2376102886dc`. No deployment was created.
+
+| Check | Observed result |
+| --- | --- |
+| Active planner with V1 shadow projection | 214 passed in 18.13 s |
+| Shadow planner with V1 projection disabled | 214 passed in 17.54 s |
+| Chromium on macOS | 16 demo workflows in 1.5 min and one private V2 workflow in 8.6 s |
+| WebKit on macOS | 16 demo workflows in 1.6 min and one private V2 workflow in 9.5 s |
+| Firefox in Playwright 1.62.1 Noble | 16 demo workflows in 1.6 min and one private V2 workflow in 8.1 s |
+| Build and checks | Next.js production Docker build, TypeScript and Ruff passed. Both Python runs reported a Starlette dependency deprecation warning. |
+
+The browser runs used separate disposable stacks with PostgreSQL, MinIO, Next.js, FastAPI and worker services. The demo tests used V1 ownership. Each private test used separate analyst, borrower and reviewer contexts, a typed Hindi response and a verified review task. Each database contained exactly one V2 case. The CI workflow now selects this private workspace for the canary. Hosted CI has not run here.
+
+The mixed-owner drill restored 24 objects and the suspended V2 case into sibling targets. All six source files were readable. Both runtime roles passed tenant checks and matched two snapshots each. The same investigation resumed after admissions were disabled, while a new case received V1 ownership. The [PostgreSQL race](../tests/integration/check_dispatch.py) used one expired lease and two copies of the current lease. Exactly one completion committed. The response was lost after submission. Reconciliation with adjustments disabled verified a single ₹10,000 sandbox credit against the same operation identifier.
+
+No real funds, provider calls or physical recording were involved. Live Sarvam evaluation, participant consent and physical audio verification, spoken screen-reader testing, independent review, external backup recovery, hosted image rollback and public HTTPS smoke tests remain open.
+
+## V2 Phase 9 preparation
+
+**1 January 2027 · Hold hosted rollout.** [Reproduction and rollback](V2_PHASE9_RUNBOOK.md) · Local working tree based on `00243ec` including Phase 8 and Phase 9 changes. Final local backend image `sha256:a92a5fb2e13a6e48b480bdedeb4a114b488e0a23876a2c854900e7d31ccbd03f`. The health revision was the image digest prefix. No Railway build was created.
+
+- Docker replay passed twice after the storage change. The initial first-upload race returned 202 and 503. Local MinIO now rechecks access on an already-owned bucket conflict and rejects other ownership errors. The concurrency check subsequently returned 202 and 409. The initial storage exception code was not captured.
+- Applied Alembic 011 from an empty database once per drill. Verified the worker pulse and read-only catalog. Restored PostgreSQL and 24 objects in disposable sibling targets. Both service roles passed isolation checks and compared two snapshots each. The original suspended case matched after restart, including six retrievable documents.
+- A typed Hindi denial resumed the same investigation. After analyst proposal and reviewer approval, the simulated timeout left an unknown action. With planner routing and fee adjustments disabled, read-back verified one ₹10,000 credit, one matching operation key and a ₹965,000 total.
+- Active planner passed 206 tests in 33.67 s. Shadow planner passed 206 in 32.93 s. Each emitted one Starlette deprecation warning. Ruff checks and formatting passed. The browser results below belong to Phase 8.
+- Scope was logical restoration and same-image configuration rollback. Separate API and worker containers used synthetic replay with no Sarvam traffic. Hosted image rollback, independent backups, a V2 writer canary, physical voice, authorized live comparisons and public HTTPS validation remain outstanding. Phase 8 human review gates remain open.
+
+## V2 Phase 8
+
+**1 January 2027 · Local synthetic replay**. [Evaluation matrix and walkthrough](V2_PHASE8_MATRIX.md) · [Environment](V2_PHASE8_MANIFEST.json) · [Holdout](V2_PHASE8_HOLDOUT.json)
+
+The timeline connects changes to versioned evidence and separates unresolved exposure from verified credits. Reviewers can inspect citations, exclusions, allocations and expiry. The private queue exposes scoped operational metrics. Consent withdrawal discards pending voice drafts.
+
+- Active and shadow planner suites each passed 203 tests in 31.02 s and 30.30 s respectively. Both reported one Starlette dependency deprecation warning. Ruff, frontend checks and the Docker production build passed.
+- PostgreSQL checks covered command handling and 43 snapshots per application and worker role. Browser runs used disposable PostgreSQL and MinIO. Chromium and WebKit on macOS and Firefox on Linux each passed 16 demo workflows and one private three-role workflow. Native macOS Firefox failed to launch.
+- All 64 synthetic cases matched the expected 80 findings. Engineering labels and offline routing limit the scope of this result. No live provider calls or credits were used in this evaluation.
+
+**Release remains gated.** Physical microphone capture with consent, spoken screen-reader output, independent label review, live provider comparisons and hosted recovery rehearsals remain open. See individual V01–V24 entries for partial coverage. Migration 011 remains current.
+
 ## V2 Phase 7
 
 **31 December 2026 · Local synthetic replay**. [Run manifest](V2_PHASE7_MANIFEST.json) · [Measurements](V2_PHASE7_PERFORMANCE.md) · [Migration](DATABASE_SCHEMA.md#v2-phase-7) · [Cursor contract](API_CONTRACTS.md#phase-7-polling)

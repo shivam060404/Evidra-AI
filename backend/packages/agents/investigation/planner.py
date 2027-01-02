@@ -187,9 +187,14 @@ def plan(d, reply, baseline):
                 and ref["origin"] == "extracted"
             ]
             if premium and r.get("positive_premium"):
-                if intent in ("denial", "conflict", "affirmation"):
+                if intent in ("denial", "conflict") or (
+                    intent == "affirmation"
+                    and (
+                        meaning.get("attachment") or counts.get("authorization_record")
+                    )
+                ):
                     add("lender", ["insurance"], premium, "analyst")
-                elif intent == "offer" and not meaning["attachment"]:
+                elif intent in ("offer", "affirmation") and not meaning["attachment"]:
                     add("authorization_record", ["insurance"], premium)
                 elif intent == "uncertain":
                     add("explain", ["insurance"], premium)

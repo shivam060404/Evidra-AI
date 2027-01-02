@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     planner_mode: Literal["off", "shadow", "active"] = "active"
     fee_adjustments: bool = True
     v2_shadow: bool = False
+    v2_workspace: str = Field(default="", pattern=r"^(?:[a-f0-9]{32})?$")
+    v2_admissions: bool = False
     stage_timings: bool = True
     shared_http_limits: bool = False
     require_worker_ready: bool = False
@@ -50,6 +52,8 @@ class Settings(BaseSettings):
     def model_post_init(self, context):
         from urllib.parse import urlsplit
 
+        if self.v2_admissions and not self.v2_workspace:
+            raise ValueError("V2 admissions require an explicit workspace")
         origin = urlsplit(self.origin)
         if origin.hostname not in ("localhost", "127.0.0.1") and (
             self.access_mode != "private" or origin.scheme != "https"

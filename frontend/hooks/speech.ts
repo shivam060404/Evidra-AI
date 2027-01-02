@@ -15,6 +15,16 @@ export function useSpeech(
   const generation = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const row = w.row!;
+  function cancel() {
+    generation.current++;
+    window.clearTimeout(timer.current);
+    player.current?.pause();
+    const recorder = mic.current;
+    mic.current = null;
+    if (recorder?.state === "recording") recorder.stop();
+    recorder?.stream.getTracks().forEach((track) => track.stop());
+    setStage("idle");
+  }
   useEffect(() => {
     setStage("idle");
     return () => {
@@ -133,5 +143,5 @@ export function useSpeech(
       failed();
     }
   }
-  return { stage, listen, record, busy: stage !== "idle" };
+  return { stage, listen, record, cancel, busy: stage !== "idle" };
 }

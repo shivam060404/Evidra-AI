@@ -1,3 +1,4 @@
+import { Timeline } from "./Insights";
 import { Comparison } from "./Comparison";
 import { useState } from "react";
 import { ArrowLeft, Download, ArrowUpRight, Play } from "lucide-react";
@@ -7,6 +8,9 @@ import { download } from "../services/api";
 import { Conversation } from "./Conversation";
 import { Evidence } from "./Evidence";
 import { Review } from "./Review";
+function focusCaseHeading(node: HTMLHeadingElement | null) {
+  node?.focus();
+}
 export function Investigation({ w }: { w: Workspace }) {
   const row = w.row!,
     d = row.data,
@@ -66,7 +70,9 @@ export function Investigation({ w }: { w: Workspace }) {
       </button>
       <header>
         <div>
-          <h1>{d.loan}</h1>
+          <h1 tabIndex={-1} ref={focusCaseHeading}>
+            {d.loan}
+          </h1>
           <div className="flex gap-3 items-center flex-wrap">
             <Badge text={row.status} />
             <small>
@@ -97,7 +103,13 @@ export function Investigation({ w }: { w: Workspace }) {
       ) : (
         <>
           <div className="tabs">
-            {["Overview", "Evidence", "Conversation", "Activity"].map((t) => (
+            {[
+              "Overview",
+              "Evidence",
+              "Conversation",
+              "Timeline",
+              "Activity",
+            ].map((t) => (
               <button
                 key={t}
                 aria-pressed={tab === t}
@@ -114,7 +126,9 @@ export function Investigation({ w }: { w: Workspace }) {
               <div className="banner">
                 <div>
                   <small>Next step</small>
-                  <b>{next}</b>
+                  <b role="status" aria-live="polite" aria-atomic="true">
+                    {next}
+                  </b>
                 </div>
                 {retryable > 0 && w.role === "analyst" && (
                   <button
@@ -405,6 +419,7 @@ export function Investigation({ w }: { w: Workspace }) {
             <Evidence key={kind} w={w} kind={kind} select={setKind} />
           )}
           {tab === "Conversation" && <Conversation w={w} />}
+          {tab === "Timeline" && <Timeline w={w} open={open} />}
           {tab === "Activity" && (
             <section>
               <h3>Audit history</h3>

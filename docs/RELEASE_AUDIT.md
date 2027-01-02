@@ -1,5 +1,11 @@
 # Evidra AI · release audit
 
+## Railway PostgreSQL startup recovery
+
+The existing private Postgres service was online, and Evidra-AI could connect. The startup logs identified an incomplete schema as the reason the worker exited before the API could start.
+
+A one-time Railway pre-deploy command applied Alembic and reported `011 (head)`. The temporary migration command and owner connection variable were then removed. Deployment `087a0db3-9fdf-4adc-b872-01796e178c52` started the API and worker with the restricted `appuser` and `workeruser` connections and passed `/health`. An HTTPS smoke check returned HTTP 200 for the frontend and HTTP 401 for the private cases API without a session.
+
 ## Post-migration browser verification
 
 **2 January 2027 · Local synthetic replay.** The existing local `evidra` database upgraded from Alembic 005 to 011. Both application roles could connect. The browser runs used separate disposable PostgreSQL and MinIO databases at revision 011.

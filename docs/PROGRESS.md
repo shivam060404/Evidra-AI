@@ -152,3 +152,7 @@ Implemented single-workspace V2 routing, mandatory V2 evidence checks, owner-bou
 ## Post-migration browser verification · 2 January 2027
 
 Upgraded the local PostgreSQL database to Alembic 011. All 51 Playwright workflows passed, including private V2 report downloads for both roles. The active planner passed 214 tests, and the recovery drill restored 24 objects and reconciled one sandbox credit. [Verification record](RELEASE_AUDIT.md#post-migration-browser-verification).
+
+## Railway PostgreSQL startup recovery
+
+Applied Alembic 011 on Railway, removed the temporary migration settings and verified backend health and HTTPS routing. [Release audit](RELEASE_AUDIT.md#railway-postgresql-startup-recovery).
